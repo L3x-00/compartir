@@ -88,6 +88,18 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       const exceso = { ...multi, personalidad: { ...multi.personalidad, humor: ["negro", "blanco", "tierno", "ninguno"] } };
       assert.equal(esquemaPistas.safeParse(exceso).success, false);
     });
+    await t.test("el catálogo no puede quitar opciones ya elegidas por participantes", async () => {
+      const actual = await (await llamar(ruta("admin/catalogo").GET, admin)).respuesta.json() as { datos: Record<string, unknown> };
+      const catalogo = structuredClone(actual.datos) as Record<string, unknown>;
+      const personalidad = catalogo.personalidad as Record<string, string[]>;
+      personalidad.humor = personalidad.humor.filter((valor) => valor !== "blanco");
+      const quitada = await llamar(ruta("admin/catalogo").PUT, admin, json(catalogo));
+      assert.equal(quitada.respuesta.status, 409);
+      const cuerpo = await quitada.respuesta.json() as { error: string };
+      assert.match(cuerpo.error, /blanco/);
+      personalidad.humor.push("blanco");
+      assert.equal((await llamar(ruta("admin/catalogo").PUT, admin, json(catalogo))).respuesta.status, 200);
+    });
     await t.test("fotos falsas, exceso de tamaño y múltiples archivos se rechazan", async () => {
       const falso = await llamar(ruta("necesidades/subir-foto").POST, a, form({ foto: new File(["no soy PNG"], "falso.png", { type: "image/png" }) }));
       assert.equal(falso.respuesta.status, 400);

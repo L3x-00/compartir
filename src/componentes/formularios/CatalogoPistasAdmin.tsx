@@ -85,7 +85,7 @@ export function CatalogoPistasAdmin({ alGuardar }: { alGuardar?: () => void }) {
     <div className="admin-tabla-cabecera">
       <div className="titulo-participante">
         <h2 id="titulo-catalogo-admin">Catálogo de pistas</h2>
-        <p>Edita las opciones que ven todos los participantes. Una opción por línea, entre 2 y 20 por campo.</p>
+        <p>Edita las opciones que ven todos los participantes. Una opción por línea, entre 2 y 20 por campo. No puedes quitar una opción que alguien ya eligió en sus pistas.</p>
       </div>
     </div>
     <div className="admin-pistas-rejilla">

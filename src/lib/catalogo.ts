@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATALOGO_POR_DEFECTO } from "@/lib/constantes";
+import { aOpciones } from "@/lib/pistas";
 import { prisma } from "@/lib/prisma";
 import type { CatalogoPistas } from "@/tipos/catalogo";
 
@@ -25,6 +26,38 @@ export async function leerCatalogo(): Promise<CatalogoPistas> {
   if (!fila) return CATALOGO_POR_DEFECTO;
   try { return validarCatalogo(JSON.parse(fila.datos)); }
   catch { return CATALOGO_POR_DEFECTO; }
+}
+
+const CAMPOS: Array<[keyof Omit<CatalogoPistas, "datoCurioso">, string]> = [
+  ["fisico", "altura"], ["fisico", "complexion"], ["fisico", "cabello"], ["fisico", "barba"],
+  ["personalidad", "social"], ["personalidad", "humor"], ["personalidad", "puntualidad"], ["personalidad", "energia"],
+  ["gustos", "comida"], ["gustos", "musica"], ["gustos", "hobby"], ["gustos", "lugar"],
+];
+
+/** Opciones que desaparecen del catálogo pero siguen guardadas en las pistas de alguien. */
+export async function opcionesEnUso(anterior: CatalogoPistas, siguiente: CatalogoPistas): Promise<string[]> {
+  const eliminadas = new Set<string>();
+  for (const [seccion, campo] of CAMPOS) {
+    const nuevas = new Set(siguiente[seccion][campo as never] as string[]);
+    for (const valor of anterior[seccion][campo as never] as string[]) if (!nuevas.has(valor)) eliminadas.add(valor);
+  }
+  const nuevasCuriosas = new Set(siguiente.datoCurioso);
+  for (const valor of anterior.datoCurioso) if (!nuevasCuriosas.has(valor)) eliminadas.add(valor);
+  if (!eliminadas.size) return [];
+
+  const filas = await prisma.pistas.findMany({ select: { datos: true } });
+  const usadas = new Set<string>();
+  for (const fila of filas) {
+    let datos: Record<string, unknown>;
+    try { datos = JSON.parse(fila.datos) as Record<string, unknown>; }
+    catch { continue; }
+    for (const [seccion, campo] of CAMPOS) {
+      const grupo = datos[seccion] as Record<string, unknown> | undefined;
+      for (const valor of aOpciones(grupo?.[campo] as string | string[] | undefined)) usadas.add(valor);
+    }
+    for (const valor of aOpciones(datos.datoCurioso as string | string[] | undefined)) usadas.add(valor);
+  }
+  return [...eliminadas].filter((valor) => usadas.has(valor));
 }
 
 export async function guardarCatalogo(catalogo: CatalogoPistas): Promise<CatalogoPistas> {
