@@ -1,3 +1,4 @@
+import { coinciden } from "@/lib/pistas";
 import type { Pistas } from "@/tipos/pistas";
 
 export type ResultadoCoincidencia = {
@@ -9,20 +10,20 @@ export type ResultadoCoincidencia = {
 
 export function calcularCoincidenciaIndividual(pistasJugador: Pistas, pistasCandidato: Pistas) {
   const coincidencias = [
-    pistasJugador.fisico.altura === pistasCandidato.fisico.altura,
-    pistasJugador.fisico.complexion === pistasCandidato.fisico.complexion,
-    pistasJugador.fisico.cabello === pistasCandidato.fisico.cabello,
+    coinciden(pistasJugador.fisico.altura, pistasCandidato.fisico.altura),
+    coinciden(pistasJugador.fisico.complexion, pistasCandidato.fisico.complexion),
+    coinciden(pistasJugador.fisico.cabello, pistasCandidato.fisico.cabello),
     pistasJugador.fisico.lentes === pistasCandidato.fisico.lentes,
-    pistasJugador.fisico.barba === pistasCandidato.fisico.barba,
-    pistasJugador.personalidad.social === pistasCandidato.personalidad.social,
-    pistasJugador.personalidad.humor === pistasCandidato.personalidad.humor,
-    pistasJugador.personalidad.puntualidad === pistasCandidato.personalidad.puntualidad,
-    pistasJugador.personalidad.energia === pistasCandidato.personalidad.energia,
-    pistasJugador.gustos.comida === pistasCandidato.gustos.comida,
-    pistasJugador.gustos.musica === pistasCandidato.gustos.musica,
-    pistasJugador.gustos.hobby === pistasCandidato.gustos.hobby,
-    pistasJugador.gustos.lugar === pistasCandidato.gustos.lugar,
-    pistasJugador.datoCurioso === pistasCandidato.datoCurioso,
+    coinciden(pistasJugador.fisico.barba, pistasCandidato.fisico.barba),
+    coinciden(pistasJugador.personalidad.social, pistasCandidato.personalidad.social),
+    coinciden(pistasJugador.personalidad.humor, pistasCandidato.personalidad.humor),
+    coinciden(pistasJugador.personalidad.puntualidad, pistasCandidato.personalidad.puntualidad),
+    coinciden(pistasJugador.personalidad.energia, pistasCandidato.personalidad.energia),
+    coinciden(pistasJugador.gustos.comida, pistasCandidato.gustos.comida),
+    coinciden(pistasJugador.gustos.musica, pistasCandidato.gustos.musica),
+    coinciden(pistasJugador.gustos.hobby, pistasCandidato.gustos.hobby),
+    coinciden(pistasJugador.gustos.lugar, pistasCandidato.gustos.lugar),
+    coinciden(pistasJugador.datoCurioso, pistasCandidato.datoCurioso),
   ];
   const aciertos = coincidencias.filter(Boolean).length;
   const totalCampos = 14;

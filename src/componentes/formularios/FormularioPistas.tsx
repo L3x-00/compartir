@@ -17,14 +17,16 @@ import { usarConfeti } from "@/hooks/usarConfeti";
 import { usarReducirMovimiento } from "@/hooks/usarReducirMovimiento";
 import { usarSonido } from "@/hooks/usarSonido";
 import { CATALOGO_POR_DEFECTO } from "@/lib/constantes";
-import { crearEsquemaPistas } from "@/lib/validaciones/pistas";
+import { aOpciones } from "@/lib/pistas";
+import { MAX_OPCIONES_PISTA, crearEsquemaPistas } from "@/lib/validaciones/pistas";
 import type { CatalogoPistas } from "@/tipos/catalogo";
 import type { Pistas } from "@/tipos/pistas";
 import { conJSON, mensajeParticipante, pedir } from "./peticionesParticipante";
 
 type Campo = "altura" | "complexion" | "cabello" | "lentes" | "barba" | "social" | "humor" | "puntualidad" | "energia"
   | "comida" | "musica" | "hobby" | "lugar" | "datoCurioso";
-export type BorradorPistas = Partial<Record<Campo, string | boolean>>;
+type ValorBorrador = string | boolean | string[];
+export type BorradorPistas = Partial<Record<Campo, ValorBorrador>>;
 
 type SeccionEditor = { titulo: string; icono: LucideIcon; campos: [Campo, string, (string | boolean)[]][] };
 
@@ -48,7 +50,14 @@ function seccionesPara(catalogo: CatalogoPistas): SeccionEditor[] {
 }
 
 function respondida(valor: BorradorPistas[Campo]) {
-  return typeof valor === "string" ? Boolean(valor.trim()) : valor !== undefined;
+  return typeof valor === "boolean" ? true : aOpciones(valor).length > 0;
+}
+
+export function pistasABorrador(pistas: Pistas): BorradorPistas {
+  const plano = { ...pistas.fisico, ...pistas.personalidad, ...pistas.gustos, datoCurioso: pistas.datoCurioso } as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(plano).map(([campo, valor]) => [campo,
+    typeof valor === "boolean" ? valor : aOpciones(valor as string | string[]),
+  ])) as BorradorPistas;
 }
 
 function aPistas(borrador: BorradorPistas, catalogo: CatalogoPistas) {
@@ -66,8 +75,11 @@ function limpiarBorrador(dato: unknown, catalogo: CatalogoPistas): BorradorPista
   const entrada = dato as Record<string, unknown>;
   const limpio: BorradorPistas = {};
   for (const seccion of seccionesPara(catalogo)) for (const [campo, , opciones] of seccion.campos) {
-    const valor = entrada[campo];
-    if (opciones.some((opcion) => opcion === valor)) limpio[campo] = valor as string | boolean;
+    const permitidas = opciones.filter((opcion): opcion is string => typeof opcion === "string");
+    const valores = aOpciones(entrada[campo] as string | string[] | null | undefined)
+      .filter((opcion) => permitidas.includes(opcion)).slice(0, MAX_OPCIONES_PISTA);
+    if (campo === "lentes" && typeof entrada.lentes === "boolean") limpio.lentes = entrada.lentes;
+    else if (valores.length) limpio[campo] = valores;
   }
   return limpio;
 }
@@ -91,7 +103,7 @@ export function EditorPistas({ valores, alEditar, alEnviar, ocupado, puzzle = fa
   const cantidad = secciones.reduce((total, seccion) => total + seccion.campos.filter(([campo]) => respondido(campo)).length, 0);
   const completas = secciones.map((seccion) => seccion.campos.every(([campo]) => respondido(campo)));
   const completa = completas.every(Boolean);
-  const dato = typeof valores.datoCurioso === "string" ? valores.datoCurioso : "";
+  const datosCuriosos = aOpciones(valores.datoCurioso as string | string[] | undefined);
   const Icono = secciones[paso].icono;
   const faltan = secciones[paso].campos.filter(([campo]) => !respondido(campo)).map(([, etiqueta]) => etiqueta);
   const textoFalta = faltan.length ? `Falta: ${faltan.join(", ")}.` : "";
@@ -101,13 +113,23 @@ export function EditorPistas({ valores, alEditar, alEnviar, ocupado, puzzle = fa
     sale: (sentido: number) => ({ opacity: reducido ? 1 : 0, x: reducido ? 0 : -sentido * 18 }),
   };
 
-  function editar(campo: Campo, valor: string | boolean, sonar = true) {
+  function alternar(campo: Campo, opcion: string) {
+    const actuales = aOpciones(valores[campo] as string | string[] | undefined);
+    const yaElegida = actuales.includes(opcion);
+    if (!yaElegida && actuales.length >= MAX_OPCIONES_PISTA) {
+      toast.error(`Puedes elegir hasta ${MAX_OPCIONES_PISTA} opciones por pista.`);
+      return;
+    }
+    editar(campo, yaElegida ? actuales.filter((valor) => valor !== opcion) : [...actuales, opcion]);
+  }
+
+  function editar(campo: Campo, valor: ValorBorrador, sonar = true) {
     const siguiente = { ...valores, [campo]: valor };
     alEditar(siguiente);
     const encaja = puzzle && !completas[paso] && secciones[paso].campos.every(([clave]) => respondida(siguiente[clave]));
     if (encaja) reproducir("encaje");
     else if (sonar) reproducir("click");
-    if (puzzle && !completa && !celebrada.current && aPistas(siguiente, catalogo).success && String(siguiente.datoCurioso ?? "").trim()) {
+    if (puzzle && !completa && !celebrada.current && aPistas(siguiente, catalogo).success && aOpciones(siguiente.datoCurioso as string | string[] | undefined).length > 0) {
       celebrada.current = true;
       void lanzarConfeti({ particleCount: 30 });
     }
@@ -152,21 +174,22 @@ export function EditorPistas({ valores, alEditar, alEnviar, ocupado, puzzle = fa
               if (nodo && enfocar.current) { enfocar.current = false; nodo.focus(); }
             }}><Icono size={25} aria-hidden="true" />{secciones[paso].titulo}</h2>
             {paso === 3 ? <LayoutGroup id={id}><div className="dato-curioso-pista">
-              <p>Elige una de las mismas opciones que ve toda la familia.</p>
+              <p>Elige hasta {MAX_OPCIONES_PISTA} opciones de las mismas que ve toda la familia.</p>
               {sugerencia && !reducido && <motion.div aria-hidden="true" className="sugerencia-recibida" layoutId={sugerencia} />}
               <p className="etiqueta-participante">Dato curioso</p>
               <div className="chips-pistas">{catalogo.datoCurioso.map((texto) =>
                 <motion.div key={texto} layoutId={!reducido && sugerencia !== texto ? texto : undefined}>
-                  <ChipSeleccion texto={texto} seleccionado={dato === texto} dorado={puzzle}
-                    alElegir={() => { cambiarSugerencia(texto); editar("datoCurioso", texto); }} />
+                  <ChipSeleccion texto={texto} seleccionado={datosCuriosos.includes(texto)} dorado={puzzle} multiple
+                    alElegir={() => { cambiarSugerencia(texto); alternar("datoCurioso", texto); }} />
                 </motion.div>)}</div>
             </div></LayoutGroup> : secciones[paso].campos.map(([campo, etiqueta, opciones]) => <fieldset className="campo-pista" key={campo}>
-              <legend>{etiqueta}</legend>
+              <legend>{etiqueta} <small className="ayuda-participante">Elige hasta {MAX_OPCIONES_PISTA}</small></legend>
               <div className="chips-pistas">{campo === "lentes" ? <>
                 <Casilla etiqueta="Sí" grupo={`${id}-lentes`} seleccionada={valores.lentes === true} alCambiar={() => editar("lentes", true)} />
                 <Casilla etiqueta="No" grupo={`${id}-lentes`} seleccionada={valores.lentes === false} alCambiar={() => editar("lentes", false)} />
-              </> : opciones.map((opcion) => <ChipSeleccion key={String(opcion)} grupo={`${id}-${campo}`}
-                texto={String(opcion)} seleccionado={valores[campo] === opcion} dorado={puzzle} alElegir={() => editar(campo, opcion)} />)}</div>
+              </> : opciones.map((opcion) => <ChipSeleccion key={String(opcion)} grupo={`${id}-${campo}`} multiple
+                texto={String(opcion)} seleccionado={aOpciones(valores[campo] as string | string[] | undefined).includes(String(opcion))}
+                dorado={puzzle} alElegir={() => alternar(campo, String(opcion))} />)}</div>
             </fieldset>)}
           </motion.div>
         </AnimatePresence>
@@ -195,8 +218,7 @@ export function FormularioPistas({ iniciales, version, claveBorrador, motivo }: 
   const { reproducir } = usarSonido();
   const { lanzarConfeti } = usarConfeti();
   const sacudir = useAnimationControls();
-  const [valores, cambiarValores] = useState<BorradorPistas>(() => iniciales
-    ? { ...iniciales.fisico, ...iniciales.personalidad, ...iniciales.gustos, datoCurioso: iniciales.datoCurioso } : {});
+  const [valores, cambiarValores] = useState<BorradorPistas>(() => iniciales ? pistasABorrador(iniciales) : {});
   const [guardando, cambiarGuardado] = useState(false);
   const [guardadas, cambiarExito] = useState(false);
   const [error, cambiarError] = useState("");

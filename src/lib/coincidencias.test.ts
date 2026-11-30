@@ -31,7 +31,8 @@ test("Un acierto se redondea a 7.14 puntos", () => {
   assert.equal(calcularCoincidenciaIndividual(pistas, parciales).puntaje, 7.14);
 });
 test("El dato curioso exige igualdad exacta", () => {
-  assert.equal(calcularCoincidenciaIndividual(pistas, { ...pistas, datoCurioso: pistas.datoCurioso.toUpperCase() }).aciertos, 13);
+  const dato = Array.isArray(pistas.datoCurioso) ? pistas.datoCurioso[0] : pistas.datoCurioso;
+  assert.equal(calcularCoincidenciaIndividual(pistas, { ...pistas, datoCurioso: dato.toUpperCase() }).aciertos, 13);
 });
 test("Orden descendente, empates estables y entradas intactas", () => {
   const candidatos = [{ participanteId: "primero", pistas: distintas }, { participanteId: "segundo", pistas }, { participanteId: "tercero", pistas }];
@@ -41,4 +42,9 @@ test("Orden descendente, empates estables y entradas intactas", () => {
 });
 test("Una lista vacía produce una lista vacía", () => {
   assert.deepEqual(calcularCoincidencias(pistas, []), []);
+});
+test("Varias opciones por pista coinciden si comparten una sola", () => {
+  const jugador = { ...pistas, humor: ["negro", "blanco"] };
+  const candidato = { ...pistas, humor: ["tierno", "blanco"] };
+  assert.equal(calcularCoincidenciaIndividual(jugador, candidato).aciertos, 14);
 });

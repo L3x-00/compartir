@@ -84,6 +84,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 - **Botones a prueba de doble toque**: todo botón del sistema bloquea pulsaciones repetidas durante 400 ms y se libera en cuanto termina una acción asíncrona.
 - **Avance visible y cancelable**: después de guardar, una cuenta corta ofrece «Quedarse aquí» en vez de saltar sin aviso; funciona igual con movimiento reducido.
 - **Ayudas concretas**: las pistas dicen qué campo falta, la adivinanza y el regalo muestran motivo y fecha límite cuando no hay opciones.
+- **Pistas con opciones múltiples**: cada característica admite hasta 3 opciones; dos pistas coinciden si comparten al menos una. Las pistas antiguas con una sola opción siguen siendo válidas.
 - **Reglas en servidor**: adivinar, confirmar y elegir regalo exigen al menos tres necesidades y las 14 pistas completas, aunque se llame a la API directamente.
 - **Reasignación del organizador**: si el reparto libre deja personas sin candidato, el panel permite asignarlas manualmente.
 - **Catálogo configurable**: el administrador puede editar desde el panel las opciones de todas las pistas (físico, personalidad, gustos y datos curiosos). Los formularios y las validaciones usan el catálogo vigente en cada momento.

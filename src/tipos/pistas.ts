@@ -1,29 +1,31 @@
-/** Las opciones salen del catálogo configurable, así que se tipan como texto. */
+/** Una pista admite una opción (formato antiguo) o varias (formato nuevo). */
+export type ValorPista = string | string[];
+
 export type PistasFisico = {
-  altura: string;
-  complexion: string;
-  cabello: string;
+  altura: ValorPista;
+  complexion: ValorPista;
+  cabello: ValorPista;
   lentes: boolean;
-  barba: string;
+  barba: ValorPista;
 };
 
 export type PistasPersonalidad = {
-  social: string;
-  humor: string;
-  puntualidad: string;
-  energia: string;
+  social: ValorPista;
+  humor: ValorPista;
+  puntualidad: ValorPista;
+  energia: ValorPista;
 };
 
 export type PistasGustos = {
-  comida: string;
-  musica: string;
-  hobby: string;
-  lugar: string;
+  comida: ValorPista;
+  musica: ValorPista;
+  hobby: ValorPista;
+  lugar: ValorPista;
 };
 
 export type Pistas = {
   fisico: PistasFisico;
   personalidad: PistasPersonalidad;
   gustos: PistasGustos;
-  datoCurioso: string;
+  datoCurioso: ValorPista;
 };

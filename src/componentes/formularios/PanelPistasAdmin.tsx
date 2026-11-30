@@ -7,6 +7,7 @@ import { Boton } from "@/componentes/ui/Boton";
 import { AvatarPersona } from "@/componentes/ui/AvatarPersona";
 import { Cargador } from "@/componentes/ui/Cargador";
 import { CATALOGO_POR_DEFECTO } from "@/lib/constantes";
+import { aOpciones } from "@/lib/pistas";
 import { crearEsquemaPistas } from "@/lib/validaciones/pistas";
 import type { CatalogoPistas } from "@/tipos/catalogo";
 import type { Pistas } from "@/tipos/pistas";
@@ -43,8 +44,14 @@ function gruposPara(catalogo: CatalogoPistas): Grupo[] {
 
 function aValores(pistas: Pistas | null): Record<string, string> {
   if (!pistas) return {};
-  const plano = { ...pistas.fisico, ...pistas.personalidad, ...pistas.gustos, datoCurioso: pistas.datoCurioso } as Record<string, string | boolean>;
-  return Object.fromEntries(Object.entries(plano).map(([campo, valor]) => [campo, campo === "lentes" ? (valor ? "Sí" : "No") : String(valor)]));
+  const plano = { ...pistas.fisico, ...pistas.personalidad, ...pistas.gustos, datoCurioso: pistas.datoCurioso } as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(plano).map(([campo, valor]) => [campo,
+    campo === "lentes" ? (valor ? "Sí" : "No") : aOpciones(valor as string | string[] | undefined).join(", "),
+  ]));
+}
+
+function separarOpciones(valor: string) {
+  return valor.split(",").map((opcion) => opcion.trim()).filter(Boolean);
 }
 
 function camposFaltantes(valores: Record<string, string>, catalogo: CatalogoPistas): string[] {
@@ -57,14 +64,18 @@ function aPistas(valores: Record<string, string>, catalogo: CatalogoPistas): Pis
   if (camposFaltantes(valores, catalogo).length) return null;
   const resultado = crearEsquemaPistas(catalogo).safeParse({
     fisico: {
-      altura: valores.altura, complexion: valores.complexion, cabello: valores.cabello,
-      lentes: valores.lentes === "Sí", barba: valores.barba,
+      altura: separarOpciones(valores.altura ?? ""), complexion: separarOpciones(valores.complexion ?? ""),
+      cabello: separarOpciones(valores.cabello ?? ""), lentes: valores.lentes === "Sí", barba: separarOpciones(valores.barba ?? ""),
     },
     personalidad: {
-      social: valores.social, humor: valores.humor, puntualidad: valores.puntualidad, energia: valores.energia,
+      social: separarOpciones(valores.social ?? ""), humor: separarOpciones(valores.humor ?? ""),
+      puntualidad: separarOpciones(valores.puntualidad ?? ""), energia: separarOpciones(valores.energia ?? ""),
     },
-    gustos: { comida: valores.comida, musica: valores.musica, hobby: valores.hobby, lugar: valores.lugar },
-    datoCurioso: valores.datoCurioso ?? "",
+    gustos: {
+      comida: separarOpciones(valores.comida ?? ""), musica: separarOpciones(valores.musica ?? ""),
+      hobby: separarOpciones(valores.hobby ?? ""), lugar: separarOpciones(valores.lugar ?? ""),
+    },
+    datoCurioso: separarOpciones(valores.datoCurioso ?? ""),
   });
   return resultado.success ? resultado.data : null;
 }
@@ -175,21 +186,24 @@ export function PanelPistasAdmin({ alGuardar }: { alGuardar?: () => void }) {
         {grupos.map((grupo) => <fieldset key={grupo.titulo} className="admin-pistas-grupo" disabled={guardando}>
           <legend>{grupo.titulo}</legend>
           {grupo.campos.map(({ campo, etiqueta, opciones }) => <label key={campo} className="admin-pistas-campo">
-            <span>{etiqueta}</span>
-            <select value={valores[campo] ?? ""} onChange={(evento) => editar(campo, evento.target.value)}>
+            <span>{etiqueta} <small className="ayuda-participante">Separar opciones con coma</small></span>
+            {campo === "lentes" ? <select value={valores[campo] ?? ""} onChange={(evento) => editar(campo, evento.target.value)}>
               <option value="">Sin definir</option>
-              {opciones.map((opcion) => <option key={String(opcion)} value={opcion === true ? "Sí" : opcion === false ? "No" : String(opcion)}>{opcion === true ? "Sí" : opcion === false ? "No" : String(opcion)}</option>)}
-            </select>
+              <option value="Sí">Sí</option><option value="No">No</option>
+            </select> : <>
+              <input type="text" list={`opciones-${campo}`} value={valores[campo] ?? ""}
+                placeholder="Ej: rock, pop" onChange={(evento) => editar(campo, evento.target.value)} />
+              <datalist id={`opciones-${campo}`}>{opciones.map((opcion) => <option key={String(opcion)} value={String(opcion)} />)}</datalist>
+            </>}
           </label>)}
         </fieldset>)}
         <fieldset className="admin-pistas-grupo" disabled={guardando}>
           <legend>Dato curioso</legend>
           <label className="admin-pistas-campo admin-pistas-texto">
-            <span>Frase que lo describe</span>
-            <select value={valores.datoCurioso ?? ""} onChange={(evento) => editar("datoCurioso", evento.target.value)}>
-              <option value="">Sin definir</option>
-              {catalogo.datoCurioso.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
-            </select>
+            <span>Frases que lo describen <small className="ayuda-participante">Separar opciones con coma</small></span>
+            <input type="text" list="opciones-datoCurioso" value={valores.datoCurioso ?? ""}
+              placeholder="Ej: Canta en la ducha, siempre lleva café" onChange={(evento) => editar("datoCurioso", evento.target.value)} />
+            <datalist id="opciones-datoCurioso">{catalogo.datoCurioso.map((opcion) => <option key={opcion} value={opcion} />)}</datalist>
           </label>
         </fieldset>
       </div>

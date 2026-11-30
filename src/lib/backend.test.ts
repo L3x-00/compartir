@@ -77,8 +77,16 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.equal(esquemaPistas.safeParse(antiguas).success, false);
       assert.equal(leerPistasCompletas(JSON.stringify(antiguas)), null);
       const editables = leerPistasParaEditar(JSON.stringify(antiguas));
-      assert.deepEqual(editables?.fisico, pistas.fisico);
-      assert.equal(editables?.datoCurioso, "");
+      assert.deepEqual(editables?.fisico, {
+        altura: ["baja"], complexion: ["delgada"], cabello: ["negro"], lentes: true, barba: ["sin barba"],
+      });
+      assert.deepEqual(editables?.datoCurioso, "");
+    });
+    await t.test("varias opciones por pista suman coincidencia y respetan el limite", () => {
+      const multi = { ...pistas, personalidad: { ...pistas.personalidad, humor: ["negro", "blanco"] } };
+      assert.equal(leerPistasCompletas(JSON.stringify(multi))?.personalidad.humor?.toString(), "negro,blanco");
+      const exceso = { ...multi, personalidad: { ...multi.personalidad, humor: ["negro", "blanco", "tierno", "ninguno"] } };
+      assert.equal(esquemaPistas.safeParse(exceso).success, false);
     });
     await t.test("fotos falsas, exceso de tamaño y múltiples archivos se rechazan", async () => {
       const falso = await llamar(ruta("necesidades/subir-foto").POST, a, form({ foto: new File(["no soy PNG"], "falso.png", { type: "image/png" }) }));

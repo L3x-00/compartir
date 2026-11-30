@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { usarReducirMovimiento } from "@/hooks/usarReducirMovimiento";
 
-type Props = { texto: string; seleccionado: boolean; alElegir: () => void; grupo?: string; icono?: LucideIcon; dorado?: boolean };
+type Props = { texto: string; seleccionado: boolean; alElegir: () => void; grupo?: string; icono?: LucideIcon; dorado?: boolean; multiple?: boolean };
 
 /** Usa radios nativos en los grupos, con selección visible y navegación por flechas. */
-export function ChipSeleccion({ texto, seleccionado, alElegir, grupo, icono: Icono, dorado }: Props) {
+export function ChipSeleccion({ texto, seleccionado, alElegir, grupo, icono: Icono, dorado, multiple = false }: Props) {
   const reducido = usarReducirMovimiento();
   const clase = `chip-pista ${dorado ? "chip-pista-dorado" : ""} ${seleccionado ? "chip-pista-activo" : ""}`;
   const contenido = <>
@@ -26,7 +26,7 @@ export function ChipSeleccion({ texto, seleccionado, alElegir, grupo, icono: Ico
     animate: { scale: seleccionado && !reducido ? [1, 1.045, 1] : 1 },
   };
   if (grupo) return <motion.label className={clase} {...interaccion}>
-    <input className="sr-only" type="radio" name={grupo} checked={seleccionado} onChange={alElegir} />
+    <input className="sr-only" type={multiple ? "checkbox" : "radio"} name={grupo} checked={seleccionado} onChange={alElegir} />
     {contenido}
   </motion.label>;
   return <motion.button type="button" className={clase} aria-pressed={seleccionado} onClick={alElegir} {...interaccion}>

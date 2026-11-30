@@ -6,6 +6,7 @@ import { GestionarRegalo } from "@/componentes/formularios/GestionarRegalo";
 import { SelectorSiguientePaso } from "@/componentes/navideno/SelectorSiguientePaso";
 import { AvatarPersona } from "@/componentes/ui/AvatarPersona";
 import { prisma } from "@/lib/prisma";
+import { aOpciones } from "@/lib/pistas";
 import { contarRespondidas } from "@/lib/progreso";
 import { leerPistasCompletas } from "@/lib/validaciones/adivinanza";
 import { leerCatalogo } from "@/lib/catalogo";
@@ -37,11 +38,11 @@ export default async function PaginaMiPanel({ searchParams }: { searchParams: Pr
   }) : [];
   const catalogo = await leerCatalogo();
   const pistas = persona.pistas ? leerPistasCompletas(persona.pistas.datos, catalogo) : null;
-  const rasgos = pistas ? [
-    ["Altura", pistas.fisico.altura], ["Cabello", pistas.fisico.cabello],
-    ["Social", pistas.personalidad.social], ["Humor", pistas.personalidad.humor],
-    ["Comida", pistas.gustos.comida], ["Música", pistas.gustos.musica],
-    ["Dato curioso", pistas.datoCurioso],
+  const rasgos: [string, string][] = pistas ? [
+    ["Altura", aOpciones(pistas.fisico.altura).join(", ")], ["Cabello", aOpciones(pistas.fisico.cabello).join(", ")],
+    ["Social", aOpciones(pistas.personalidad.social).join(", ")], ["Humor", aOpciones(pistas.personalidad.humor).join(", ")],
+    ["Comida", aOpciones(pistas.gustos.comida).join(", ")], ["Música", aOpciones(pistas.gustos.musica).join(", ")],
+    ["Dato curioso", aOpciones(pistas.datoCurioso).join(", ")],
   ] : [];
   const respondidas = contarRespondidas(pistas);
   const regalo = persona.regaloSeleccionado?.necesidad ?? null;
