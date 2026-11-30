@@ -200,7 +200,6 @@ test("regresiones de backend con SQLite aislado", async (t) => {
         [ruta("necesidades/[id]").PUT, a, { nombre: "Editada" }, contexto(necesidad.id)],
         [ruta("necesidades/[id]").DELETE, a, {}, contexto(necesidad.id)],
         [ruta("regalos/cambiar").DELETE, a, {}, undefined],
-        [ruta("admin/pistas").POST, admin, { participanteId: a.id, pistas }, undefined],
         [ruta("admin/reasignar").POST, admin, { participanteId: a.id, candidatoId: b.id }, undefined],
       ] as const) assert.equal((await llamar(fn, p, json(data), ctx)).respuesta.status, 403);
       assert.equal((await llamar(ruta("participantes").POST, null, json({ nombre: a.nombre, dni: "12345678" }))).respuesta.status, 200);

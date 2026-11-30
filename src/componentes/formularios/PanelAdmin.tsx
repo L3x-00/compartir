@@ -17,7 +17,6 @@ import { mostrarFechaEvento, nombreZonaEvento } from "@/lib/fechasEvento";
 import type { ParticipantePanel, ResumenAdmin } from "@/tipos/final";
 import { CerrarEvento } from "./CerrarEvento";
 import { CatalogoPistasAdmin } from "./CatalogoPistasAdmin";
-import { PanelPistasAdmin } from "./PanelPistasAdmin";
 import { ReasignarPendientes } from "./ReasignarPendientes";
 
 type Filtro = "Todos" | "Pendientes" | "Completos";
@@ -43,7 +42,8 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
   const router = useRouter();
   const ruta = usePathname();
   const reducido = usarReducirMovimiento();
-  const [vista, cambiarVista] = usarBorrador<"resumen" | "participantes" | "pistas" | "catalogo">("cn:panel-vista", "resumen");
+  // Versión 2: descarta la vista «pistas» guardada cuando el admin podía verlas.
+  const [vista, cambiarVista] = usarBorrador<"resumen" | "participantes" | "catalogo">("cn:panel-vista", "resumen", 2);
   const [filtro, cambiarFiltro] = usarBorrador<Filtro>("cn:panel-filtro", "Todos");
   const [busqueda, cambiarBusqueda] = useState("");
   const [consulta, cambiarConsulta] = useState("");
@@ -94,7 +94,6 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
         <button type="button" aria-pressed={vista === "resumen"} onClick={() => cambiarVista("resumen")}>Resumen</button>
         <Link href="/panel/evento" aria-current={ruta === "/panel/evento" ? "page" : undefined}>Evento</Link>
         <button type="button" aria-pressed={vista === "participantes"} onClick={() => cambiarVista("participantes")}>Participantes</button>
-        <button type="button" aria-pressed={vista === "pistas"} onClick={() => cambiarVista("pistas")}>Pistas</button>
         <button type="button" aria-pressed={vista === "catalogo"} onClick={() => cambiarVista("catalogo")}>Catálogo</button>
       </nav>
       <Boton variante="fantasma" icono={RefreshCw} cargando={actualizando} onClick={() => actualizar(() => router.refresh())}>Actualizar datos</Boton>
@@ -150,7 +149,6 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
         </table>}
     </section>
 
-    {vista === "pistas" && <PanelPistasAdmin alGuardar={() => actualizar(() => router.refresh())} />}
     {vista === "catalogo" && <CatalogoPistasAdmin alGuardar={() => actualizar(() => router.refresh())} />}
 
     {vista === "resumen" && <section className="panel-participante admin-emparejamientos" aria-labelledby="admin-parejas">

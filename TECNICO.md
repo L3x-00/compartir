@@ -95,14 +95,13 @@ Semilla: `npm run db:seed` crea un evento con fecha futura, 5–8 participantes 
 | `GET /api/participantes/existe?nombre=` | Consulta ligera para saber si el nombre ya está registrado y tiene foto, sin crear sesión. |
 | `GET/POST /api/necesidades`, `GET/PATCH/DELETE /api/necesidades/[id]` | CRUD de necesidades. |
 | `POST /api/necesidades/subir-foto`, `GET /api/fotos/[archivo]` | Subida y servicio de imágenes. |
-| `GET/POST /api/pistas`, `GET /api/pistas/[participanteId]` | Guardado y consulta de pistas. |
+| `GET/POST /api/pistas` | Guardado y consulta de las pistas del participante con sesión. No existe lectura por participante ajeno. |
 | `GET /api/adivinanza/candidatos`, `POST /api/adivinanza/coincidencias` | Top anónimo. |
 | `POST /api/adivinanza/confirmar`, `POST /api/adivinanza/reintentar` | Asignación única y liberación. La confirmación devuelve nombre y foto de la persona secreta para revelarla con animación. |
 | `GET /api/regalos/necesidades-persona-secreta`, `POST /api/regalos/seleccionar`, `GET /api/regalos/mi-regalo` | Lista de necesidades, elección y resumen. |
 | `POST /api/regalos/cambiar`, `DELETE /api/regalos/cambiar` | Cambiar o quitar el regalo elegido desde el panel, solo con evento abierto. |
 | `GET /api/revelacion` | Estado del evento y emparejamientos tras el cierre. |
 | `GET /api/admin/resumen`, `POST /api/admin/evento`, `POST /api/admin/cerrar` | Panel y configuración. Los totales excluyen al administrador. |
-| `GET /api/admin/pistas`, `POST /api/admin/pistas` | Consulta y corrección de las 14 pistas; solo participantes, no el administrador. |
 | `POST /api/admin/reasignar` | Asigna manualmente una persona secreta pendiente, sin duplicar candidatos. |
 | `DELETE /api/fotos/[archivo]` | Borra solo imágenes no referenciadas, tras una subida fallida. |
 
@@ -163,7 +162,7 @@ El guardado de pistas usa `finally` para liberar banderas y lock; `usarSesion` l
 
 Auditoría por capas: la reasignación admin exige evento abierto y usa `updateMany` con `personaSecretaId: null` dentro de transacción; se eliminó `GET /api/pistas/[participanteId]` porque exponía pistas reales; las fotos requieren sesión; los candidatos excluyen al administrador; `/api/fotos/[archivo]` y el borrado de necesidades comprueban también fotos de perfil; la semilla limpia fotos huérfanas y usa el esquema de nombre sin DNI; el DNI ya no se persiste en `localStorage` y el cierre de sesión purga los borradores `cn:*` excepto preferencias de audio.
 
-Las pistas usan `ValorPista = string | string[]`: `src/lib/pistas.ts` normaliza el formato antiguo y `coinciden()` compara intersecciones. `crearEsquemaPistas` acepta texto o lista y limita cada campo a `MAX_OPCIONES_PISTA = 3` (o al número de opciones del catálogo si es menor). El editor usa chips multi-selección y el panel admin edita las opciones separadas por coma.
+Las pistas usan `ValorPista = string | string[]`: `src/lib/pistas.ts` normaliza el formato antiguo y `coinciden()` compara intersecciones. `crearEsquemaPistas` acepta texto o lista y limita cada campo a `MAX_OPCIONES_PISTA = 3` (o al número de opciones del catálogo si es menor). El editor usa chips multi-selección. El administrador solo configura las opciones del catálogo; las respuestas guardadas de cada participante no se exponen ni se editan desde el panel.
 
 `SelectorSiguientePaso` es un componente único reutilizado al terminar necesidades y en Mi panel; calcula el estado de las pistas y ofrece tres rutas. Si las pistas están incompletas, la ruta de adivinanza muestra un `Modal` guiado en lugar de navegar; `/participar/adivinar` redirige a `/participar/pistas?motivo=…` con `MENSAJES.PISTAS_FALTANTES`. La regla `participacionCompleta` sigue intacta en servidor.
 
