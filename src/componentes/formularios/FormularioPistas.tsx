@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useAnimationControls } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Fingerprint, Glasses, Lightbulb, Puzzle, Sparkles, Star, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Fingerprint, Glasses, Lightbulb, PenLine, Plus, Puzzle, Sparkles, Star, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Navegacion } from "@/componentes/layout/Navegacion";
 import { Rompecabezas } from "@/componentes/navideno/Rompecabezas";
@@ -18,7 +18,7 @@ import { usarReducirMovimiento } from "@/hooks/usarReducirMovimiento";
 import { usarSonido } from "@/hooks/usarSonido";
 import { CATALOGO_POR_DEFECTO } from "@/lib/constantes";
 import { aOpciones } from "@/lib/pistas";
-import { MAX_OPCIONES_PISTA, crearEsquemaPistas } from "@/lib/validaciones/pistas";
+import { MAX_LARGO_OPCION_PISTA, MAX_OPCIONES_PISTA, crearEsquemaPistas } from "@/lib/validaciones/pistas";
 import type { CatalogoPistas } from "@/tipos/catalogo";
 import type { Pistas } from "@/tipos/pistas";
 import { conJSON, mensajeParticipante, pedir } from "./peticionesParticipante";
@@ -74,14 +74,38 @@ function limpiarBorrador(dato: unknown, catalogo: CatalogoPistas): BorradorPista
   if (!dato || typeof dato !== "object") return null;
   const entrada = dato as Record<string, unknown>;
   const limpio: BorradorPistas = {};
-  for (const seccion of seccionesPara(catalogo)) for (const [campo, , opciones] of seccion.campos) {
-    const permitidas = opciones.filter((opcion): opcion is string => typeof opcion === "string");
-    const valores = aOpciones(entrada[campo] as string | string[] | null | undefined)
-      .filter((opcion) => permitidas.includes(opcion)).slice(0, MAX_OPCIONES_PISTA);
+  for (const seccion of seccionesPara(catalogo)) for (const [campo] of seccion.campos) {
+    const unicos = new Map<string, string>();
+    for (const opcion of aOpciones(entrada[campo] as string | string[] | null | undefined)) {
+      const texto = opcion.trim().slice(0, MAX_LARGO_OPCION_PISTA);
+      if (texto) unicos.set(texto.toLocaleLowerCase("es"), texto);
+    }
+    const valores = [...unicos.values()].slice(0, MAX_OPCIONES_PISTA);
     if (campo === "lentes" && typeof entrada.lentes === "boolean") limpio.lentes = entrada.lentes;
     else if (valores.length) limpio[campo] = valores;
   }
   return limpio;
+}
+
+/** Caja breve para sumar una opción propia a cualquier pista. */
+function RespuestaPropia({ alAgregar, deshabilitado }: {
+  alAgregar: (texto: string) => boolean; deshabilitado: boolean;
+}) {
+  const [texto, cambiarTexto] = useState("");
+  function agregar() {
+    const limpio = texto.trim();
+    if (limpio && alAgregar(limpio)) cambiarTexto("");
+  }
+  return <div className="respuesta-propia">
+    <label className="respuesta-propia-campo">
+      <span>Mi respuesta</span>
+      <input type="text" value={texto} maxLength={MAX_LARGO_OPCION_PISTA} placeholder="Escribe tu propia opción"
+        disabled={deshabilitado}
+        onChange={(evento) => cambiarTexto(evento.target.value)}
+        onKeyDown={(evento) => { if (evento.key === "Enter") { evento.preventDefault(); agregar(); } }} />
+    </label>
+    <Boton variante="fantasma" icono={Plus} disabled={deshabilitado || !texto.trim()} onClick={agregar}>Agregar</Boton>
+  </div>;
 }
 
 /** El mismo editor se usa para describirse y para armar la hipótesis. */
@@ -121,6 +145,22 @@ export function EditorPistas({ valores, alEditar, alEnviar, ocupado, puzzle = fa
       return;
     }
     editar(campo, yaElegida ? actuales.filter((valor) => valor !== opcion) : [...actuales, opcion]);
+  }
+
+  function agregarPropia(campo: Campo, texto: string) {
+    const actuales = aOpciones(valores[campo] as string | string[] | undefined);
+    const limpio = texto.trim();
+    if (!limpio) return false;
+    if (actuales.some((valor) => valor.toLocaleLowerCase("es") === limpio.toLocaleLowerCase("es"))) {
+      toast.error("Esa opción ya está elegida.");
+      return false;
+    }
+    if (actuales.length >= MAX_OPCIONES_PISTA) {
+      toast.error(`Puedes elegir hasta ${MAX_OPCIONES_PISTA} opciones por pista.`);
+      return false;
+    }
+    editar(campo, [...actuales, limpio]);
+    return true;
   }
 
   function editar(campo: Campo, valor: ValorBorrador, sonar = true) {
@@ -174,22 +214,35 @@ export function EditorPistas({ valores, alEditar, alEnviar, ocupado, puzzle = fa
               if (nodo && enfocar.current) { enfocar.current = false; nodo.focus(); }
             }}><Icono size={25} aria-hidden="true" />{secciones[paso].titulo}</h2>
             {paso === 3 ? <LayoutGroup id={id}><div className="dato-curioso-pista">
-              <p>Elige hasta {MAX_OPCIONES_PISTA} opciones de las mismas que ve toda la familia.</p>
+              <p>Elige hasta {MAX_OPCIONES_PISTA} opciones de las que ve toda la familia, o escribe la tuya.</p>
               {sugerencia && !reducido && <motion.div aria-hidden="true" className="sugerencia-recibida" layoutId={sugerencia} />}
               <p className="etiqueta-participante">Dato curioso</p>
               <div className="chips-pistas">{catalogo.datoCurioso.map((texto) =>
                 <motion.div key={texto} layoutId={!reducido && sugerencia !== texto ? texto : undefined}>
                   <ChipSeleccion texto={texto} seleccionado={datosCuriosos.includes(texto)} dorado={puzzle} multiple
                     alElegir={() => { cambiarSugerencia(texto); alternar("datoCurioso", texto); }} />
-                </motion.div>)}</div>
+                </motion.div>)}
+                {datosCuriosos.filter((texto) => !catalogo.datoCurioso.includes(texto)).map((texto) =>
+                  <motion.div key={`propia-${texto}`} layoutId={!reducido && sugerencia !== texto ? `propia-${texto}` : undefined}>
+                    <ChipSeleccion texto={texto} seleccionado icono={PenLine} dorado={puzzle} multiple
+                      alElegir={() => { cambiarSugerencia(texto); alternar("datoCurioso", texto); }} />
+                  </motion.div>)}</div>
+              {!puzzle && <RespuestaPropia alAgregar={(texto) => agregarPropia("datoCurioso", texto)} deshabilitado={ocupado} />}
             </div></LayoutGroup> : secciones[paso].campos.map(([campo, etiqueta, opciones]) => <fieldset className="campo-pista" key={campo}>
               <legend>{etiqueta} <small className="ayuda-participante">Elige hasta {MAX_OPCIONES_PISTA}</small></legend>
               <div className="chips-pistas">{campo === "lentes" ? <>
                 <Casilla etiqueta="Sí" grupo={`${id}-lentes`} seleccionada={valores.lentes === true} alCambiar={() => editar("lentes", true)} />
                 <Casilla etiqueta="No" grupo={`${id}-lentes`} seleccionada={valores.lentes === false} alCambiar={() => editar("lentes", false)} />
-              </> : opciones.map((opcion) => <ChipSeleccion key={String(opcion)} grupo={`${id}-${campo}`} multiple
-                texto={String(opcion)} seleccionado={aOpciones(valores[campo] as string | string[] | undefined).includes(String(opcion))}
-                dorado={puzzle} alElegir={() => alternar(campo, String(opcion))} />)}</div>
+              </> : <>
+                {opciones.map((opcion) => <ChipSeleccion key={String(opcion)} grupo={`${id}-${campo}`} multiple
+                  texto={String(opcion)} seleccionado={aOpciones(valores[campo] as string | string[] | undefined).includes(String(opcion))}
+                  dorado={puzzle} alElegir={() => alternar(campo, String(opcion))} />)}
+                {aOpciones(valores[campo] as string | string[] | undefined)
+                  .filter((valor) => !opciones.includes(valor))
+                  .map((valor) => <ChipSeleccion key={`propia-${valor}`} grupo={`${id}-${campo}`} multiple icono={PenLine}
+                    texto={valor} seleccionado dorado={puzzle} alElegir={() => alternar(campo, valor)} />)}
+              </>}</div>
+              {campo !== "lentes" && !puzzle && <RespuestaPropia alAgregar={(texto) => agregarPropia(campo, texto)} deshabilitado={ocupado} />}
             </fieldset>)}
           </motion.div>
         </AnimatePresence>

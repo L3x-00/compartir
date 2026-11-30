@@ -36,7 +36,7 @@ export function FormularioAdivinanza({ cantidadInicial, fechaLimite }: { cantida
   const reducido = usarReducirMovimiento();
   const { reproducir } = usarSonido();
   const { lanzarConfeti } = usarConfeti();
-  const [valores, cambiarValores, limpiarBorrador] = usarBorrador<BorradorPistas>("cn:adivinanza-borrador", {});
+  const [valores, cambiarValores, limpiarBorrador] = usarBorrador<BorradorPistas>("cn:adivinanza-borrador", {}, 2);
   const [catalogo, cambiarCatalogo] = useState<CatalogoPistas>(CATALOGO_POR_DEFECTO);
   const [cantidad, cambiarCantidad] = useState(cantidadInicial);
   const [resultados, cambiarResultados] = useState<ResultadoCoincidencia[] | null>(null);
@@ -58,7 +58,9 @@ export function FormularioAdivinanza({ cantidadInicial, fechaLimite }: { cantida
   const montado = useRef(false);
   const conflicto = !!seleccionado && ocupados.includes(seleccionado.participanteId);
   useEffect(() => {
-    void pedir<CatalogoPistas>("/api/catalogo").then(cambiarCatalogo).catch(() => undefined);
+    // Solo se ofrecen las opciones que algún candidato eligió o escribió.
+    void pedir<CatalogoPistas>("/api/adivinanza/opciones").then(cambiarCatalogo)
+      .catch(() => pedir<CatalogoPistas>("/api/catalogo").then(cambiarCatalogo).catch(() => undefined));
   }, []);
 
   useEffect(() => {

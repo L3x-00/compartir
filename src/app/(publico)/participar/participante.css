@@ -167,6 +167,17 @@
   border: 1px solid var(--color-navidad-dorado); pointer-events: none;
 }
 .chips-pistas { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; }
+.respuesta-propia { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .55rem; }
+.respuesta-propia-campo {
+  display: grid; flex: 1 1 13rem; gap: .25rem; color: var(--texto-suave); font-size: .82rem; font-weight: 700;
+}
+.respuesta-propia-campo input {
+  width: 100%; min-height: 44px; padding: .45rem .7rem; color: var(--texto);
+  background: var(--fondo); border: 1px solid color-mix(in srgb, var(--texto) 30%, transparent);
+  border-radius: var(--radius-control); font: inherit;
+}
+.respuesta-propia-campo input:focus-visible { outline: 2px solid var(--color-navidad-dorado-claro); outline-offset: 2px; }
+.respuesta-propia .boton { min-height: 44px; }
 .chip-pista {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; max-width: 100%;
   padding: .48rem .82rem; border: 1px solid color-mix(in srgb, var(--texto) 34%, transparent);

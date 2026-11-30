@@ -76,7 +76,7 @@ _relaciones_: `Evento 1—N Participante`, `Participante 1—N Necesidad`, `Part
 
 _integridad_: `personaSecretaId` y `RegaloSeleccionado.necesidadId` son únicos; `@@unique([eventoId, nombre])`; cascadas al borrar evento o participante; índices en `eventoId`, `participanteId` e historial de intentos.
 
-`Pistas.datos` guarda un JSON con `fisico`, `personalidad`, `gustos` y `datoCurioso`. Zod valida la estructura antes de persistir y exige que el dato curioso no esté vacío, para que las 14 respuestas cuenten realmente.
+`Pistas.datos` guarda un JSON con `fisico`, `personalidad`, `gustos` y `datoCurioso`. Cada campo es una lista de 1 a 3 textos: opciones del catálogo o respuestas propias de hasta 80 caracteres. Zod valida la estructura y la longitud antes de persistir, y exige que el dato curioso no esté vacío, para que las 14 respuestas cuenten realmente.
 
 `src/lib/reglas.ts` centraliza `participacionCompleta()` y la usan `coincidencias`, `confirmar` y `seleccionar`. Las reglas ya no dependen del orden en que el cliente visitó las pantallas.
 
@@ -96,7 +96,7 @@ Semilla: `npm run db:seed` crea un evento con fecha futura, 5–8 participantes 
 | `GET/POST /api/necesidades`, `GET/PATCH/DELETE /api/necesidades/[id]` | CRUD de necesidades. |
 | `POST /api/necesidades/subir-foto`, `GET /api/fotos/[archivo]` | Subida y servicio de imágenes. |
 | `GET/POST /api/pistas` | Guardado y consulta de las pistas del participante con sesión. No existe lectura por participante ajeno. |
-| `GET /api/adivinanza/candidatos`, `POST /api/adivinanza/coincidencias` | Top anónimo. |
+| `GET /api/adivinanza/candidatos`, `GET /api/adivinanza/opciones`, `POST /api/adivinanza/coincidencias` | Candidatos disponibles, opciones realmente usadas por ellos y top anónimo. |
 | `POST /api/adivinanza/confirmar`, `POST /api/adivinanza/reintentar` | Asignación única y liberación. La confirmación devuelve nombre y foto de la persona secreta para revelarla con animación. |
 | `GET /api/regalos/necesidades-persona-secreta`, `POST /api/regalos/seleccionar`, `GET /api/regalos/mi-regalo` | Lista de necesidades, elección y resumen. |
 | `POST /api/regalos/cambiar`, `DELETE /api/regalos/cambiar` | Cambiar o quitar el regalo elegido desde el panel, solo con evento abierto. |
@@ -123,7 +123,7 @@ Cada handler verifica sesión, valida el cuerpo con Zod y delega la lógica a `s
 
 ## 6. Algoritmo de coincidencias
 
-`src/lib/coincidencias.ts` compara 14 campos (5 físicos, 4 de personalidad, 4 de gustos y 1 dato curioso). Cada coincidencia exacta suma 1; el resultado se normaliza a 0–100 y se ordena de mayor a menor con desempate estable. El cliente recibe solo porcentaje e identificador anónimo, nunca las pistas reales del candidato. Siete pruebas automatizadas cubren identidad, diferencia total, mitad, redondeo, dato curioso exacto, orden/estabilidad y lista vacía.
+`src/lib/coincidencias.ts` compara 14 campos (5 físicos, 4 de personalidad, 4 de gustos y 1 dato curioso). Cada coincidencia exacta suma 1; el resultado se normaliza a 0–100 y se ordena de mayor a menor con desempate estable. El cliente recibe solo porcentaje e identificador anónimo, nunca las pistas reales del candidato. `src/lib/opciones.ts` reduce el catálogo a las opciones que al menos un candidato eligió o escribió, para que la adivinanza no muestre opciones predeterminadas sin usar. Siete pruebas automatizadas cubren identidad, diferencia total, mitad, redondeo, dato curioso exacto, orden/estabilidad y lista vacía.
 
 ---
 

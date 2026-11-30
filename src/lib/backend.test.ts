@@ -25,6 +25,9 @@ test("regresiones de backend con SQLite aislado", async (t) => {
   const { leerFoto, limpiarFotosVencidas, carpetaFotos, registrarFotosExistentes } = await import("./archivos");
   const { esquemaPistas } = await import("./validaciones/pistas");
   const { leerPistasCompletas, leerPistasParaEditar } = await import("./validaciones/adivinanza");
+  const { opcionesEnUsoDe } = await import("./opciones");
+  const { calcularCoincidenciaIndividual } = await import("./coincidencias");
+  const { CATALOGO_POR_DEFECTO } = await import("./constantes");
   const req = createRequire(import.meta.url);
   const { createRequestStoreForAPI } = req("next/dist/server/async-storage/request-store.js");
   const { workAsyncStorage } = req("next/dist/server/app-render/work-async-storage.external.js");
@@ -88,21 +91,43 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.equal(datos.datos?.nombre, "Reingreso DNI");
       await prisma.participante.delete({ where: { id: unico.id } });
     });
-    await t.test("catálogo estricto y recuperación editable de pistas antiguas", () => {
-      const antiguas = { ...pistas, datoCurioso: "Texto que no pertenece al catálogo" };
-      assert.equal(esquemaPistas.safeParse(antiguas).success, false);
-      assert.equal(leerPistasCompletas(JSON.stringify(antiguas)), null);
-      const editables = leerPistasParaEditar(JSON.stringify(antiguas));
+    await t.test("acepta respuestas propias y conserva pistas antiguas", () => {
+      const propias = { ...pistas, datoCurioso: "Texto que no pertenece al catálogo" };
+      assert.equal(esquemaPistas.safeParse(propias).success, true);
+      assert.equal(leerPistasCompletas(JSON.stringify(propias))?.datoCurioso?.toString(), "Texto que no pertenece al catálogo");
+      const editables = leerPistasParaEditar(JSON.stringify(propias));
       assert.deepEqual(editables?.fisico, {
         altura: ["baja"], complexion: ["delgada"], cabello: ["negro"], lentes: true, barba: ["sin barba"],
       });
-      assert.deepEqual(editables?.datoCurioso, "");
+      assert.equal(editables?.datoCurioso?.toString(), "Texto que no pertenece al catálogo");
+      const sinCurioso = { fisico: pistas.fisico, personalidad: pistas.personalidad, gustos: pistas.gustos };
+      assert.equal(leerPistasParaEditar(JSON.stringify(sinCurioso))?.datoCurioso, "");
     });
     await t.test("varias opciones por pista suman coincidencia y respetan el limite", () => {
       const multi = { ...pistas, personalidad: { ...pistas.personalidad, humor: ["negro", "blanco"] } };
       assert.equal(leerPistasCompletas(JSON.stringify(multi))?.personalidad.humor?.toString(), "negro,blanco");
       const exceso = { ...multi, personalidad: { ...multi.personalidad, humor: ["negro", "blanco", "tierno", "ninguno"] } };
       assert.equal(esquemaPistas.safeParse(exceso).success, false);
+      const repetida = { ...pistas, datoCurioso: ["Mi respuesta", "mi respuesta"] };
+      assert.equal(esquemaPistas.safeParse(repetida).success, false);
+      assert.equal(esquemaPistas.safeParse({ ...pistas, datoCurioso: "x".repeat(81) }).success, false);
+    });
+    await t.test("las respuestas propias cuentan y solo se ofrecen las opciones usadas", () => {
+      const propia = { ...pistas, gustos: { ...pistas.gustos, comida: ["pizza", "tamal de la abuela"] } };
+      const leidas = leerPistasCompletas(JSON.stringify(propia));
+      assert.ok(leidas);
+      assert.equal(calcularCoincidenciaIndividual(leidas, propia).aciertos, 14);
+      const usadas = opcionesEnUsoDe([leidas], CATALOGO_POR_DEFECTO);
+      assert.deepEqual(usadas.gustos.comida, ["pizza", "tamal de la abuela"]);
+      assert.deepEqual(usadas.fisico.altura, ["baja"]);
+      assert.equal(usadas.personalidad.humor.includes("sarcástico"), false);
+    });
+    await t.test("la adivinanza ofrece únicamente las opciones que usan los candidatos", async () => {
+      const respuesta = await llamar(ruta("adivinanza/opciones").GET, b);
+      assert.equal(respuesta.respuesta.status, 200);
+      const datos = (await respuesta.respuesta.json()) as { datos: { fisico: { altura: string[] }; personalidad: { humor: string[] } } };
+      assert.deepEqual(datos.datos.fisico.altura, ["baja"]);
+      assert.deepEqual(datos.datos.personalidad.humor, ["blanco"]);
     });
     await t.test("el catálogo no puede quitar opciones ya elegidas por participantes", async () => {
       const actual = await (await llamar(ruta("admin/catalogo").GET, admin)).respuesta.json() as { datos: Record<string, unknown> };
