@@ -21,7 +21,7 @@ La entrega y la apertura de los regalos **son presenciales**: el sistema entrega
 Hacer que el intercambio sea divertido y anónimo durante el juego, con fricción mínima para familiares no técnicos y sin infraestructura adicional.
 
 ### Incluido
-- Registro por **nombre + DNI de 8 dígitos + foto obligatoria**. El DNI es la clave del participante; al reingresar se pide el DNI, se conserva la foto y se abre su panel personal. PIN de 4 dígitos para el administrador.
+- Registro por **nombre + DNI de 8 dígitos + foto obligatoria**. El DNI es la clave del participante; el botón **Ya estoy registrado** abre el panel pidiendo únicamente ese DNI y se conserva la foto. PIN de 4 dígitos para el administrador.
 - Acceso administrativo separado con nombre y PIN propios.
 - Necesidades (mínimo 3 por persona) con nombre, descripción, foto opcional y enlace opcional.
 - Pistas fijas e idénticas para todos: 14 campos en 4 secciones, 100 % selección.
@@ -65,7 +65,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 | Ruta | Contenido |
 |---|---|
 | `/` | Portada: regalo SVG nevado con halo cálido e inclinación al cursor en escritorio, nieve, estrellas, reglas, fecha real del evento y acceso. |
-| `/ingresar` | Registro por nombre, DNI de 8 dígitos y foto obligatoria (JPG/PNG/WebP, hasta 10 MB). Si el nombre ya existe, pide el DNI y abre el panel del participante; acceso administrativo aparte con PIN. |
+| `/ingresar` | Registro por nombre, DNI de 8 dígitos y foto obligatoria (JPG/PNG/WebP, hasta 10 MB). El botón **Ya estoy registrado** cambia a un ingreso que solo pide el DNI y abre el panel del participante; acceso administrativo aparte con PIN. |
 | `/participar/necesidades` | Alta, edición y borrado de necesidades (mínimo 3), foto y enlace, progreso y vista previa. |
 | `/participar/pistas` | Editor de 14 pistas en 4 pasos, borrador local, piezas del rompecabezas y contador. |
 | `/participar/adivinar` | Rompecabezas, comparación anónima, top 3, confirmación y reintento. |

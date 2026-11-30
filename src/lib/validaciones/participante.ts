@@ -22,6 +22,13 @@ export const esquemaRegistroParticipante = esquemaNombre.extend({
     .regex(/^\d{8}$/, "El DNI debe tener exactamente 8 números."),
 });
 
+/** Reingreso de un participante que ya se registró: su DNI es la única clave. */
+export const esquemaIngresoParticipante = z.object({
+  dni: z.string({ required_error: "Escribe tu DNI.", invalid_type_error: "El DNI debe ser un número de 8 dígitos." })
+    .trim()
+    .regex(/^\d{8}$/, "El DNI debe tener exactamente 8 números."),
+}, { required_error: "Escribe tu DNI.", invalid_type_error: "Revisa tus datos de ingreso." });
+
 export const esquemaIngresoAdmin = esquemaNombre.extend({
   // Se mantiene como texto para conservar PIN como «0123».
   pin: z.string({ required_error: "Ingresa el PIN del administrador.", invalid_type_error: "Ingresa el PIN como texto de 4 dígitos." })

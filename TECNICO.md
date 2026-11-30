@@ -88,7 +88,8 @@ Semilla: `npm run db:seed` crea un evento con fecha futura, 5–8 participantes 
 
 | Método y ruta | Función |
 |---|---|
-| `POST /api/auth/ingresar`, `GET /api/auth/sesion`, `POST /api/auth/salir` | Sesión por nombre y PIN. |
+| `POST /api/auth/ingresar`, `GET /api/auth/sesion`, `POST /api/auth/salir` | Sesión administrativa por nombre y PIN. |
+| `POST /api/auth/participante` | Reingreso del participante con `{ dni }` como única clave: compara el DNI con el `pin` hasheado de los participantes no administradores. Devuelve 401 si no coincide y 409 si el mismo DNI aparece en varios registros. |
 | `GET /api/participantes` | Evento activo y su fecha límite. |
 | `POST /api/participantes` | Registro o reingreso por `FormData` con `nombre`, `dni` y `foto`. Valida el DNI con hash; si el nombre ya existe y el DNI no coincide devuelve 401 con mensaje amigable. La foto es obligatoria solo en el registro nuevo. |
 | `GET /api/participantes/existe?nombre=` | Consulta ligera para saber si el nombre ya está registrado y tiene foto, sin crear sesión. |
@@ -111,7 +112,7 @@ Cada handler verifica sesión, valida el cuerpo con Zod y delega la lógica a `s
 
 ## 5. Autenticación, sesión y evento
 
-- Sin email: el participante se registra con nombre, **DNI de 8 dígitos** y foto; el DNI se guarda hasheado en el campo `pin` y se pide al reingresar. El admin usa nombre y PIN de 4 dígitos (`PIN_ADMIN`).
+- Sin email: el participante se registra con nombre, **DNI de 8 dígitos** y foto; el DNI se guarda hasheado en el campo `pin` y se pide al reingresar. `/ingresar` incluye un botón **Ya estoy registrado** que oculta nombre y foto y abre la sesión pidiendo solo el DNI. El admin usa nombre y PIN de 4 dígitos (`PIN_ADMIN`).
 - El PIN del administrador se guarda como `sal:hash` con `scrypt` (`src/lib/pin.ts`); la comparación usa `timingSafeEqual`. Si existe un PIN antiguo en texto, el primer ingreso lo acepta y lo migra a hash automáticamente.
 - `/api/revelacion` exige administrador: los participantes reciben su ceremonia personal desde `/api/regalos/mi-regalo` y nunca el listado completo.
 - La cookie firmada con `SECRETO_SESION` es `HttpOnly`, `SameSite=Lax` y `Secure` en producción. Incluye expiración de siete días y versión de sesión comprobadas por el servidor. Salir invalida las sesiones anteriores del participante.

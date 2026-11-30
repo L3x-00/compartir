@@ -72,6 +72,22 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.ok(tia.fotoUrl);
       await prisma.participante.delete({ where: { id: tia.id } });
     });
+    await t.test("reingreso por DNI como única clave", async () => {
+      const unico = await prisma.participante.create({ data: { nombre: "Reingreso DNI", eventoId: evento.id, pin: hashPin("55667788") } });
+      assert.equal((await llamar(ruta("auth/participante").POST, null, json({ dni: "1234" }))).respuesta.status, 400);
+      assert.equal((await llamar(ruta("auth/participante").POST, null, json({ dni: "99999999" }))).respuesta.status, 401);
+      assert.equal((await llamar(ruta("auth/participante").POST, null, json({ dni: "12345678" }))).respuesta.status, 409);
+      const ingreso = await llamar(ruta("auth/participante").POST, null, json({ dni: "55667788" }));
+      assert.equal(ingreso.respuesta.status, 200);
+      const cuerpo = await ingreso.respuesta.json() as { datos: { nombre: string; esReingreso: boolean } };
+      assert.equal(cuerpo.datos.nombre, "Reingreso DNI");
+      assert.equal(cuerpo.datos.esReingreso, true);
+      assert.ok(ingreso.cookies.some((cookie) => cookie.includes("HttpOnly") && cookie.includes("SameSite=lax")));
+      const sesion = await llamar(ruta("auth/sesion").GET, null, json({}), undefined, ingreso.cookies.at(-1)!.split(";")[0]);
+      const datos = await sesion.respuesta.json() as { datos: { nombre: string } | null };
+      assert.equal(datos.datos?.nombre, "Reingreso DNI");
+      await prisma.participante.delete({ where: { id: unico.id } });
+    });
     await t.test("catálogo estricto y recuperación editable de pistas antiguas", () => {
       const antiguas = { ...pistas, datoCurioso: "Texto que no pertenece al catálogo" };
       assert.equal(esquemaPistas.safeParse(antiguas).success, false);
