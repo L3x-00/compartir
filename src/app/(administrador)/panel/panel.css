@@ -33,6 +33,19 @@
 .admin-tabla td { border-bottom: 1px solid var(--linea); }
 .admin-tabla thead tr { background: transparent; }
 .admin-tabla thead th { color: var(--texto-suave); font-weight: 800; }
+.admin-celda-acciones { text-align: right; }
+.admin-eliminar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.6rem; min-height: 44px; margin-left: auto;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-control);
+  color: var(--texto-suave);
+  transition: color var(--transicion), background-color var(--transicion), border-color var(--transicion);
+}
+.admin-eliminar:hover:not(:disabled) {
+  color: var(--color-navidad-nieve); border-color: var(--color-navidad-rojo);
+  background: color-mix(in srgb, var(--color-navidad-rojo-oscuro) 65%, transparent);
+}
+.admin-eliminar:disabled { opacity: .45; }
 .admin-nombre { display: flex; align-items: center; gap: .45rem; }
 .admin-nombre small { display: block; color: var(--color-navidad-dorado-claro); font-weight: 600; }
 .admin-estado { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; }

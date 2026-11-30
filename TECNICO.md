@@ -103,6 +103,7 @@ Semilla: `npm run db:seed` crea un evento con fecha futura, 5–8 participantes 
 | `GET /api/revelacion` | Estado del evento y emparejamientos tras el cierre. |
 | `GET /api/admin/resumen`, `POST /api/admin/evento`, `POST /api/admin/cerrar` | Panel y configuración. Los totales excluyen al administrador. |
 | `POST /api/admin/reasignar` | Asigna manualmente una persona secreta pendiente, sin duplicar candidatos. |
+| `DELETE /api/admin/participantes/[id]` | Elimina a un participante y sus datos; las referencias de persona secreta quedan en `null` y los regalos elegidos de sus necesidades se borran por cascada. |
 | `DELETE /api/fotos/[archivo]` | Borra solo imágenes no referenciadas, tras una subida fallida. |
 
 Cada handler verifica sesión, valida el cuerpo con Zod y delega la lógica a `src/lib/`. Las rutas de admin también se protegen en `middleware.ts` y con comprobación de rol en servidor.
@@ -160,7 +161,7 @@ La responsividad se apoya en breakpoints unificados (1024/768/375 px), grillas `
 
 El guardado de pistas usa `finally` para liberar banderas y lock; `usarSesion` limpia `cargando` también en peticiones abortadas; `/ingresar` tiene un único punto de navegación con `navegado.current`; y `consultar()` solo redirige a revelación cuando el error es realmente `EVENTO_CERRADO`, enviando otros motivos a `/participar/mi-panel?motivo=…`.
 
-Auditoría por capas: la reasignación admin exige evento abierto y usa `updateMany` con `personaSecretaId: null` dentro de transacción; se eliminó `GET /api/pistas/[participanteId]` porque exponía pistas reales; las fotos requieren sesión; los candidatos excluyen al administrador; `/api/fotos/[archivo]` y el borrado de necesidades comprueban también fotos de perfil; la semilla limpia fotos huérfanas y usa el esquema de nombre sin DNI; el DNI ya no se persiste en `localStorage` y el cierre de sesión purga los borradores `cn:*` excepto preferencias de audio.
+Auditoría por capas: la reasignación admin exige evento abierto y usa `updateMany` con `personaSecretaId: null` dentro de transacción; el borrado de participantes exige administrador y evento abierto, corre en transacción y limpia después las fotos de perfil, necesidades y archivos subidos; se eliminó `GET /api/pistas/[participanteId]` porque exponía pistas reales; las fotos requieren sesión; los candidatos excluyen al administrador; `/api/fotos/[archivo]` y el borrado de necesidades comprueban también fotos de perfil; la semilla limpia fotos huérfanas y usa el esquema de nombre sin DNI; el DNI ya no se persiste en `localStorage` y el cierre de sesión purga los borradores `cn:*` excepto preferencias de audio.
 
 Las pistas usan `ValorPista = string | string[]`: `src/lib/pistas.ts` normaliza el formato antiguo y `coinciden()` compara intersecciones. `crearEsquemaPistas` acepta texto o lista y limita cada campo a `MAX_OPCIONES_PISTA = 3` (o al número de opciones del catálogo si es menor). El editor usa chips multi-selección. El administrador solo configura las opciones del catálogo; las respuestas guardadas de cada participante no se exponen ni se editan desde el panel.
 

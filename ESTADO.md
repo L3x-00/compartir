@@ -31,7 +31,7 @@ Hacer que el intercambio sea divertido y anónimo durante el juego, con fricció
 - Resumen personal con destinatario y regalo, consultable antes y después del cierre.
 - Cierre automático por fecha límite o manual desde el panel.
 - Revelación final con carta personal, emparejamientos y cierre festivo.
-- Panel de administración con totales, búsqueda, filtros y parejas.
+- Panel de administración con totales, búsqueda, filtros, parejas y eliminación de participantes con confirmación escrita.
 - Temática navideña, animaciones, efectos de sonido y música de fondo global.
 
 ### Fuera de alcance (por decisión)
@@ -72,7 +72,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 | `/participar/regalar` | Lista anónima de necesidades con foto/enlace, selección única, confirmación y envoltura animada. |
 | `/participar/mi-panel` | Resumen editable del participante: perfil y foto, necesidades, 14 características, persona secreta con foto, regalo elegido (cambiar/quitar), DNI configurado y lo que recibe tras el cierre. |
 | `/participar/revelacion` | Antes del cierre: resumen personal, caja, bola de nieve agitables y cuenta regresiva. Después: ceremonia personal para el participante (quién lo eligió y qué recibe) y emparejamientos completos solo para el administrador. |
-| `/panel` | Totales, pendientes, tabla adaptable con foto de cada persona, búsqueda, filtros, emparejamientos y pestaña **Catálogo** para configurar las opciones de las pistas. |
+| `/panel` | Totales, pendientes, tabla adaptable con foto de cada persona, búsqueda, filtros, emparejamientos, eliminación de participantes y pestaña **Catálogo** para configurar las opciones de las pistas. |
 | `/panel/evento` | Cambio de nombre y fecha en hora de Lima, vista previa y cierre con doble confirmación. |
 
 ---
@@ -87,6 +87,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 - **Pistas con opciones múltiples y respuesta propia**: cada característica admite hasta 3 opciones entre el catálogo y un texto propio. Dos pistas coinciden si comparten al menos una. Las pistas antiguas con una sola opción siguen siendo válidas. Al adivinar solo se ofrecen las opciones que algún candidato eligió o escribió, sin ruido de opciones predeterminadas sin usar.
 - **Reglas en servidor**: adivinar, confirmar y elegir regalo exigen al menos tres necesidades y las 14 pistas completas, aunque se llame a la API directamente.
 - **Reasignación del organizador**: si el reparto libre deja personas sin candidato, el panel permite asignarlas manualmente.
+- **Eliminación de participantes**: el administrador puede borrar a alguien desde la tabla del panel escribiendo su nombre para confirmar. Se eliminan su foto, necesidades, pistas, regalo elegido y sus intentos de adivinanza; quien lo tenía como persona secreta queda sin asignación y quien había elegido una necesidad suya queda sin regalo. El borrado solo está disponible con el evento abierto.
 - **Catálogo configurable**: el administrador puede editar desde el panel las opciones de todas las pistas (físico, personalidad, gustos y datos curiosos). Puede añadir opciones libremente, pero no quitar las que ya eligió un participante: hacerlo dejaría sus respuestas inválidas. Las respuestas de cada participante son privadas: el administrador no puede verlas ni editarlas.
 - **Tres caminos tras las necesidades**: el participante elige entre completar sus características, buscar amigo secreto o ir a su panel. La opción de adivinar está visible siempre; si faltan pistas, muestra un aviso amigable con acceso directo al formulario, sin relajar la regla del juego.
 - **Seguridad mínima**: PIN del administrador y DNI del participante hasheados; revelación completa restringida al panel; cada participante ve solo su propia ceremonia.
@@ -169,7 +170,7 @@ La verificación visual real en navegador y el despliegue siguen pendientes en [
 - Conviene registrar a todos los familiares antes de empezar a elegir: cada elección comprueba que el reparto restante tenga solución. Una incorporación que dejaría a alguien sin destinatario se rechaza con un mensaje para el organizador. No se alteran regalos ya confirmados.
 - Las mutaciones y el cierre se serializan en SQLite. Una operación que cruza la fecha límite se revierte. El reingreso sin cambios sigue permitido tras cerrar.
 - Las sesiones expiran a los siete días en el servidor y se invalidan al salir o cambiar el PIN administrativo.
-- Las 14 pistas son de catálogo cerrado también en la API y en el panel. Un dato curioso antiguo escrito libremente se conserva en la base, pero se debe volver a elegir entre las opciones para seguir jugando; los otros trece campos se recuperan en el editor.
+- Las 14 pistas admiten opciones del catálogo o respuestas propias de hasta 80 caracteres, con un máximo de tres por campo. Un dato curioso antiguo escrito libremente sigue siendo válido y se puede editar con el resto de pistas.
 - Las fotos tienen propietario y referencias registradas. Solo se asocian subidas propias; el borrado respeta imágenes compartidas y las necesidades elegidas como regalo.
 - Máximo tres fotos pendientes por participante, quince archivos registrados y 100 MB por participante. Las imágenes huérfanas de más de 24 horas se limpian en la siguiente subida o preparación del evento, sin cron.
 - Los cuerpos JSON y multipart están acotados; los datos inválidos devuelven 400 y los cuerpos excesivos 413.

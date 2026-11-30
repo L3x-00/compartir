@@ -141,6 +141,35 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       personalidad.humor.push("blanco");
       assert.equal((await llamar(ruta("admin/catalogo").PUT, admin, json(catalogo))).respuesta.status, 200);
     });
+    await t.test("el administrador elimina participantes y limpia sus referencias", async () => {
+      const nombreFoto = "9999999999999-abcdef12.png";
+      const urlFoto = `/uploads/${nombreFoto}`;
+      await mkdir(carpetaFotos(), { recursive: true });
+      await writeFile(path.join(carpetaFotos(), nombreFoto), png);
+      const borrable = await prisma.participante.create({ data: {
+        nombre: "Por eliminar", eventoId: evento.id, pin: hashPin("11223344"), fotoUrl: urlFoto,
+        pistas: { create: { datos: JSON.stringify(pistas) } },
+        necesidades: { create: [{ nombre: "Regalo borrable" }] },
+        fotos: { create: { url: urlFoto, bytes: png.length } },
+      } });
+      const ajena = await prisma.participante.create({ data: { nombre: "Tercero emparejado", eventoId: evento.id, pin: hashPin("44556677") } });
+      const necesidadBorrable = await prisma.necesidad.findFirstOrThrow({ where: { participanteId: borrable.id } });
+      await prisma.participante.update({ where: { id: ajena.id }, data: { personaSecretaId: borrable.id } });
+      await prisma.regaloSeleccionado.create({ data: { participanteId: ajena.id, necesidadId: necesidadBorrable.id } });
+      assert.equal((await llamar(ruta("admin/participantes/[id]").DELETE, a, json({}), contexto(borrable.id))).respuesta.status, 403);
+      assert.equal((await llamar(ruta("admin/participantes/[id]").DELETE, admin, json({}), contexto(admin.id))).respuesta.status, 404);
+      assert.equal((await llamar(ruta("admin/participantes/[id]").DELETE, admin, json({}), contexto("cm0000000000000000000000"))).respuesta.status, 404);
+      const borrado = await llamar(ruta("admin/participantes/[id]").DELETE, admin, json({}), contexto(borrable.id));
+      assert.equal(borrado.respuesta.status, 200);
+      assert.equal(await prisma.participante.findUnique({ where: { id: borrable.id } }), null);
+      assert.equal(await prisma.pistas.count({ where: { participanteId: borrable.id } }), 0);
+      assert.equal(await prisma.necesidad.count({ where: { participanteId: borrable.id } }), 0);
+      assert.equal(await prisma.foto.count({ where: { propietarioId: borrable.id } }), 0);
+      assert.equal(await prisma.regaloSeleccionado.count({ where: { participanteId: ajena.id } }), 0);
+      assert.equal((await prisma.participante.findUniqueOrThrow({ where: { id: ajena.id } })).personaSecretaId, null);
+      assert.equal(await leerFoto(nombreFoto), null);
+      await prisma.participante.delete({ where: { id: ajena.id } });
+    });
     await t.test("fotos falsas, exceso de tamaño y múltiples archivos se rechazan", async () => {
       const falso = await llamar(ruta("necesidades/subir-foto").POST, a, form({ foto: new File(["no soy PNG"], "falso.png", { type: "image/png" }) }));
       assert.equal(falso.respuesta.status, 400);

@@ -17,6 +17,7 @@ import { mostrarFechaEvento, nombreZonaEvento } from "@/lib/fechasEvento";
 import type { ParticipantePanel, ResumenAdmin } from "@/tipos/final";
 import { CerrarEvento } from "./CerrarEvento";
 import { CatalogoPistasAdmin } from "./CatalogoPistasAdmin";
+import { EliminarParticipante } from "./EliminarParticipante";
 import { ReasignarPendientes } from "./ReasignarPendientes";
 
 type Filtro = "Todos" | "Pendientes" | "Completos";
@@ -131,7 +132,7 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
         <table className="admin-tabla" role="table">
           <caption className="sr-only">Estado del intercambio por participante</caption>
           <thead role="rowgroup"><tr role="row">
-            {["Nombre", "Necesidades", "Pistas", "Persona secreta", "Regalo elegido", "Recibe de"].map((t) => <th key={t} role="columnheader" scope="col">{t}</th>)}
+            {["Nombre", "Necesidades", "Pistas", "Persona secreta", "Regalo elegido", "Recibe de", "Acciones"].map((t) => <th key={t} role="columnheader" scope="col">{t}</th>)}
           </tr></thead>
           <tbody role="rowgroup"><AnimatePresence initial={false}>
             {listado.map((p, i) => <motion.tr key={p.id} role="row" layout={reducido ? false : "position"}
@@ -144,6 +145,7 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
               <td role="cell"><span className="admin-etiqueta-movil" aria-hidden="true">Persona secreta</span>{(p.personaSecretaId && nombres.get(p.personaSecretaId)) || <span className="texto-suave">Sin asignar</span>}</td>
               <td role="cell"><span className="admin-etiqueta-movil" aria-hidden="true">Regalo elegido</span>{p.nombreRegalo ?? <span className="texto-suave">Sin elegir</span>}</td>
               <td role="cell"><span className="admin-etiqueta-movil" aria-hidden="true">Recibe de</span>{(p.esPersonaSecretaDe && nombres.get(p.esPersonaSecretaDe)) || <span className="texto-suave">Sin asignar</span>}</td>
+              <td role="cell" className="admin-celda-acciones"><span className="admin-etiqueta-movil" aria-hidden="true">Acciones</span><EliminarParticipante id={p.id} nombre={p.nombre} cerrado={evento.cerrado} /></td>
             </motion.tr>)}
           </AnimatePresence></tbody>
         </table>}
