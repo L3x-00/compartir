@@ -10,7 +10,7 @@ export async function GET() {
     const evento = await verificarCierreAutomatico(await prisma.evento.findUniqueOrThrow({ where: { id: sesion.eventoId } }));
     if (!evento.cerrado) return NextResponse.json({ ok: true, datos: { revelado: false, fechaLimite: evento.fechaLimite, cerrado: false } });
     const participantes = await prisma.participante.findMany({
-      where: { eventoId: evento.id }, orderBy: [{ creadoEn: "asc" }, { id: "asc" }],
+      where: { eventoId: evento.id, esAdmin: false }, orderBy: [{ creadoEn: "asc" }, { id: "asc" }],
       select: { id: true, nombre: true, personaSecretaId: true, personaSecreta: { select: { nombre: true } }, regaloSeleccionado: { select: { necesidad: { select: { id: true, nombre: true } } } } },
     });
     const emparejamientos = participantes.map((persona) => ({

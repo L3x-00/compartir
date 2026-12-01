@@ -23,7 +23,7 @@ Hacer que el intercambio sea divertido y anónimo durante el juego, con fricció
 ### Incluido
 - Registro por **nombre + DNI de 8 dígitos + foto obligatoria**. El DNI es la clave del participante; el botón **Ya estoy registrado** abre el panel pidiendo únicamente ese DNI y se conserva la foto. PIN de 4 dígitos para el administrador.
 - Acceso administrativo separado con nombre y PIN propios.
-- Necesidades (mínimo 3 por persona) con nombre, descripción, foto opcional y enlace opcional.
+- Necesidades (mínimo 2 por persona) con nombre, descripción, foto opcional y enlace opcional.
 - Pistas fijas para todos: 14 campos en 4 secciones, con opciones del catálogo o una respuesta propia por campo (hasta 3 en total).
 - Adivinanza por coincidencia de pistas, con rompecabezas visual, top 3 anónimo, confirmación y reintento.
 - Emparejamiento único: dos personas no pueden regalar a la misma.
@@ -50,7 +50,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 
 1. El administrador crea el evento y define la fecha límite.
 2. Se comparte el enlace; cada persona elige su nombre y confirma su PIN.
-3. Sube al menos tres necesidades (foto y enlace opcionales).
+3. Sube al menos dos necesidades (foto y enlace opcionales).
 4. Completa las 14 pistas en cuatro secciones, eligiendo opciones del catálogo o escribiendo su propia respuesta; al terminar cada sección su pieza encaja con un chasquido y un destello.
 5. ARM el rompecabezas de pistas: selecciona entre las opciones que realmente usa la familia, ve el top 3 anónimo con porcentajes y confirma a su persona secreta, o reintenta. Al confirmar, la identidad y la foto se revelan con una animación suave.
 6. Ve las necesidades de esa persona y elige una. Al confirmar, la tarjeta se envuelve y se convierte en la caja de la pantalla de espera. Después puede cambiarla o quitarla desde su panel mientras el evento esté abierto.
@@ -66,8 +66,8 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 |---|---|
 | `/` | Portada: regalo SVG nevado con halo cálido e inclinación al cursor en escritorio, nieve, estrellas, reglas, fecha real del evento y acceso. |
 | `/ingresar` | Registro por nombre, DNI de 8 dígitos y foto obligatoria (JPG/PNG/WebP, hasta 10 MB). El botón **Ya estoy registrado** cambia a un ingreso que solo pide el DNI y abre el panel del participante; acceso administrativo aparte con PIN. |
-| `/participar/necesidades` | Alta, edición y borrado de necesidades (mínimo 3), foto y enlace, progreso y vista previa. |
-| `/participar/pistas` | Editor de 14 pistas en 4 pasos con opciones del catálogo y respuesta propia, borrador local, piezas del rompecabezas y contador. |
+| `/participar/necesidades` | Alta, edición y borrado de necesidades (mínimo 2), foto y enlace, progreso y vista previa. |
+| `/participar/pistas` | Editor de 14 pistas en 4 pasos con opciones del catálogo y respuesta propia, borrador local que se conserva al ir y volver de la adivinanza, piezas del rompecabezas y contador. |
 | `/participar/adivinar` | Rompecabezas, comparación anónima, top 3, confirmación y reintento. |
 | `/participar/regalar` | Lista anónima de necesidades con foto/enlace, selección única, confirmación y envoltura animada. |
 | `/participar/mi-panel` | Resumen editable del participante: perfil y foto, necesidades, 14 características, persona secreta con foto, regalo elegido (cambiar/quitar), DNI configurado y lo que recibe tras el cierre. |
@@ -85,8 +85,8 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 - **Avance visible y cancelable**: después de guardar, una cuenta corta ofrece «Quedarse aquí» en vez de saltar sin aviso; funciona igual con movimiento reducido.
 - **Ayudas concretas**: las pistas dicen qué campo falta, la adivinanza y el regalo muestran motivo y fecha límite cuando no hay opciones.
 - **Pistas con opciones múltiples y respuesta propia**: cada característica admite hasta 3 opciones entre el catálogo y un texto propio. Dos pistas coinciden si comparten al menos una. Las pistas antiguas con una sola opción siguen siendo válidas. Al adivinar solo se ofrecen las opciones que algún candidato eligió o escribió, sin ruido de opciones predeterminadas sin usar.
-- **Reglas en servidor**: adivinar, confirmar y elegir regalo exigen al menos tres necesidades y las 14 pistas completas, aunque se llame a la API directamente.
-- **Reasignación del organizador**: si el reparto libre deja personas sin candidato, el panel permite asignarlas manualmente.
+- **Reglas en servidor**: adivinar, confirmar y elegir regalo exigen al menos dos necesidades y las 14 pistas completas, aunque se llame a la API directamente.
+- **Asignación solo por adivinanza**: los participantes eligen a su persona secreta con las pistas; el panel ya no permite asignaciones manuales. El administrador no participa del intercambio ni aparece en los emparejamientos.
 - **Eliminación de participantes**: el administrador puede borrar a alguien desde la tabla del panel escribiendo su nombre para confirmar. Se eliminan su foto, necesidades, pistas, regalo elegido y sus intentos de adivinanza; quien lo tenía como persona secreta queda sin asignación y quien había elegido una necesidad suya queda sin regalo. El borrado solo está disponible con el evento abierto.
 - **Catálogo configurable**: el administrador puede editar desde el panel las opciones de todas las pistas (físico, personalidad, gustos y datos curiosos). Puede añadir opciones libremente, pero no quitar las que ya eligió un participante: hacerlo dejaría sus respuestas inválidas. Las respuestas de cada participante son privadas: el administrador no puede verlas ni editarlas.
 - **Tres caminos tras las necesidades**: el participante elige entre completar sus características, buscar amigo secreto o ir a su panel. La opción de adivinar está visible siempre; si faltan pistas, muestra un aviso amigable con acceso directo al formulario, sin relajar la regla del juego.

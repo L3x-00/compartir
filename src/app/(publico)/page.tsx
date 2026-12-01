@@ -22,7 +22,7 @@ const pasos = [
   { icono: Sparkles, titulo: "Regala una sonrisa", texto: "Elige qué regalar, confirma a quién le toca y prepara la entrega en familia." },
 ];
 const reglas = [
-  ["Tres deseos para inspirar", "Agrega al menos tres necesidades; una foto o un enlace pueden ayudar."],
+  ["Dos deseos para inspirar", "Agrega al menos dos necesidades; una foto o un enlace pueden ayudar."],
   ["Una persona, una sorpresa", "Cada participante elige un único regalo para su persona secreta."],
   ["La sorpresa se entrega en persona", "El juego te dirá a quién regalar y guardará tu elección para cuando la necesites."],
 ];

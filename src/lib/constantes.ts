@@ -73,7 +73,7 @@ export const MENSAJES = {
 export const LIMITES = {
   MAX_FOTO_BYTES: 10 * 1024 * 1024,
   MAX_NECESIDADES: 10,
-  MIN_NECESIDADES: 3,
+  MIN_NECESIDADES: 2,
   PIN_LONGITUD: 4,
 } as const;
 

@@ -91,6 +91,19 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.equal(datos.datos?.nombre, "Reingreso DNI");
       await prisma.participante.delete({ where: { id: unico.id } });
     });
+    await t.test("dos necesidades ya permiten participar y una sola no", async () => {
+      const { participacionCompleta } = await import("./reglas");
+      const dos = await prisma.participante.create({ data: {
+        nombre: "Dos necesidades", eventoId: evento.id, pin: hashPin("99887766"),
+        pistas: { create: { datos: JSON.stringify(pistas) } },
+        necesidades: { create: [{ nombre: "Uno" }, { nombre: "Dos" }] },
+      } });
+      assert.equal(await participacionCompleta({ participanteId: dos.id, eventoId: evento.id, esAdmin: false }), true);
+      const [primera] = await prisma.necesidad.findMany({ where: { participanteId: dos.id }, take: 1 });
+      await prisma.necesidad.delete({ where: { id: primera.id } });
+      assert.equal(await participacionCompleta({ participanteId: dos.id, eventoId: evento.id, esAdmin: false }), false);
+      await prisma.participante.delete({ where: { id: dos.id } });
+    });
     await t.test("acepta respuestas propias y conserva pistas antiguas", () => {
       const propias = { ...pistas, datoCurioso: "Texto que no pertenece al catálogo" };
       assert.equal(esquemaPistas.safeParse(propias).success, true);
@@ -216,7 +229,6 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       const opciones = (await (await llamar(ruta("adivinanza/candidatos").GET, b)).respuesta.json()).datos;
       assert.deepEqual(opciones.map((p: { participanteId: string }) => p.participanteId), [c.id]);
       assert.equal((await confirmar(b, a)).status, 409);
-      assert.equal((await llamar(ruta("admin/reasignar").POST, admin, json({ participanteId: b.id, candidatoId: a.id }))).respuesta.status, 409);
       assert.equal((await confirmar(b, c)).status, 200);
       assert.equal((await confirmar(c, a)).status, 200);
       const necesidad = await prisma.necesidad.findFirstOrThrow({ where: { participanteId: b.id } });
@@ -254,7 +266,6 @@ test("regresiones de backend con SQLite aislado", async (t) => {
         [ruta("necesidades/[id]").PUT, a, { nombre: "Editada" }, contexto(necesidad.id)],
         [ruta("necesidades/[id]").DELETE, a, {}, contexto(necesidad.id)],
         [ruta("regalos/cambiar").DELETE, a, {}, undefined],
-        [ruta("admin/reasignar").POST, admin, { participanteId: a.id, candidatoId: b.id }, undefined],
       ] as const) assert.equal((await llamar(fn, p, json(data), ctx)).respuesta.status, 403);
       assert.equal((await llamar(ruta("participantes").POST, null, json({ nombre: a.nombre, dni: "12345678" }))).respuesta.status, 200);
       assert.equal((await llamar(ruta("participantes").POST, null, form({ nombre: a.nombre, dni: "12345678", foto: archivo() }))).respuesta.status, 403);

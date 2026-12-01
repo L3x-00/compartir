@@ -18,7 +18,6 @@ import type { ParticipantePanel, ResumenAdmin } from "@/tipos/final";
 import { CerrarEvento } from "./CerrarEvento";
 import { CatalogoPistasAdmin } from "./CatalogoPistasAdmin";
 import { EliminarParticipante } from "./EliminarParticipante";
-import { ReasignarPendientes } from "./ReasignarPendientes";
 
 type Filtro = "Todos" | "Pendientes" | "Completos";
 const filtros: Filtro[] = ["Todos", "Pendientes", "Completos"];
@@ -67,7 +66,7 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
   const stats = [
     { etiqueta: "Participantes", valor: totalParticipantes, icono: Users },
     { etiqueta: "Con pistas", valor: totalParticipantes - resumen.participantesSinPistas, icono: Fingerprint },
-    { etiqueta: "Con 3 o más necesidades", valor: totalParticipantes - resumen.participantesSinNecesidades, icono: Gift },
+    { etiqueta: "Con 2 o más necesidades", valor: totalParticipantes - resumen.participantesSinNecesidades, icono: Gift },
     { etiqueta: "Con regalo elegido", valor: regalosSeleccionados, icono: PackageCheck },
   ];
   const faltan = totalParticipantes - emparejamientosCompletos;
@@ -157,7 +156,6 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
       <div className="admin-tabla-cabecera"><h2 id="admin-parejas">Emparejamientos</h2><strong>{emparejamientosCompletos} de {totalParticipantes} emparejados</strong></div>
       {(faltan > 0 || regalosPendientes > 0) && <p className="admin-aviso"><Clock3 size={18} aria-hidden="true" />
         {faltan} sin asignación · {regalosPendientes} sin regalo elegido</p>}
-      <ReasignarPendientes participantes={participantes} alAsignar={() => actualizar(() => router.refresh())} />
       {emparejamientosCompletos === 0 ? <p className="admin-vacio">Aún no hay parejas confirmadas.</p> :
         <ul className="admin-lista-parejas">
           {participantes.filter((p) => p.personaSecretaId).map((p) => {

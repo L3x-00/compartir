@@ -309,10 +309,13 @@ export function FormularioPistas({ iniciales, version, claveBorrador, motivo }: 
     try {
       await pedir("/api/pistas", conJSON("POST", pistas));
       if (!montado.current) return;
-      try { localStorage.removeItem(claveBorrador); } catch { /* El guardado remoto ya terminó. */ }
+      // Conserva una copia local: si el navegador restaura esta página desde la caché de navegación,
+      // las pistas guardadas vuelven a mostrarse en lugar de aparecer vacías.
+      try { localStorage.setItem(claveBorrador, JSON.stringify({ version, valores: pistas })); } catch { /* El guardado remoto ya terminó. */ }
       cambiarExito(true);
       reproducir("acierto");
       void lanzarConfeti({ particleCount: 50 });
+      router.refresh();
     } catch (fallo) {
       if (!montado.current) return;
       const mensaje = mensajeParticipante(fallo, router.replace);
