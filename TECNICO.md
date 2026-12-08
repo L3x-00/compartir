@@ -150,7 +150,7 @@ Efectos destacados: regalo nevado con halo e inclinación de ratón; piezas que 
 
 Los toasts de éxito son verdes y los de error rojos; el foco visible cubre también `select`, `textarea` y `[tabindex]`; la tarjeta de regalo completa es un `label` que selecciona el radio. La fila de renos se desplaza en un carrusel continuo y el regalo de la portada es un botón que suelta chispas animadas; ambos se detienen con movimiento reducido.
 
-`/participar/mi-panel` presenta en una rejilla el perfil, necesidades, pistas, persona secreta con foto, regalo elegido (con selector para cambiarlo y botón para quitarlo), DNI y lo recibido, con enlaces directos a los formularios de edición.
+`/participar/mi-panel` presenta en una rejilla el perfil, necesidades, pistas, persona secreta con foto, regalo elegido (con selector para cambiarlo y botón para quitarlo), DNI y lo recibido, con enlaces directos a los formularios de edición. Cuando `personaSecretaId` ya existe, `AvisoAmigoSecreto` muestra una felicitación animada (entrada y brillo en CSS, confeti una vez por sesión con `sessionStorage`) y guía a elegir el regalo; la animación se desactiva con movimiento reducido.
 
 La responsividad se apoya en breakpoints unificados (1024/768/375 px), grillas `minmax(min(100%,…),1fr)`, tablas convertidas a fichas por container query, imágenes `fill` con `aspect-ratio`, `overflow-wrap:anywhere` y áreas táctiles mínimas de 44 px, incluidos los controles de música y el deslizador de volumen.
 

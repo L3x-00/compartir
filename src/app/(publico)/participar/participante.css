@@ -26,6 +26,43 @@
 }
 .titulo-participante p { max-width: 54ch; color: var(--texto-suave); margin: 0; }
 .titulo-con-accion { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+.aviso-amigo {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem;
+  margin-bottom: 1.15rem; padding: 1rem 1.2rem;
+  border: 1px solid var(--color-navidad-dorado); border-radius: var(--radius-card);
+  background:
+    radial-gradient(circle at 10% 15%, color-mix(in srgb, var(--color-navidad-dorado) 24%, transparent), transparent 58%),
+    linear-gradient(120deg, color-mix(in srgb, var(--color-navidad-verde) 32%, var(--superficie)), var(--superficie));
+  box-shadow: var(--sombra-tarjeta);
+}
+html:not([data-movimiento="pausado"]) .aviso-amigo { animation: entrada-amigo .55s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes entrada-amigo { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.aviso-amigo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, color-mix(in srgb, var(--color-navidad-dorado-claro) 16%, transparent) 50%, transparent 68%);
+  transform: translateX(-110%);
+}
+html:not([data-movimiento="pausado"]) .aviso-amigo::after { animation: brillo-amigo 6s ease-in-out infinite; }
+@keyframes brillo-amigo { 0%, 62% { transform: translateX(-110%); } 100% { transform: translateX(110%); } }
+.aviso-amigo-icono {
+  position: relative; display: grid; place-items: center; flex: 0 0 auto;
+  width: 3.4rem; height: 3.4rem; border-radius: 999px; color: var(--color-navidad-carbon);
+  background: linear-gradient(145deg, var(--color-navidad-dorado-claro), var(--color-navidad-dorado));
+  box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--color-navidad-dorado) 18%, transparent);
+}
+.aviso-amigo-destello { position: absolute; top: -.4rem; right: -.4rem; color: var(--color-navidad-nieve); }
+html:not([data-movimiento="pausado"]) .aviso-amigo-destello { animation: destello-amigo 2.6s ease-in-out infinite; }
+@keyframes destello-amigo { 0%, 100% { transform: scale(.85) rotate(-8deg); opacity: .75; } 50% { transform: scale(1.15) rotate(8deg); opacity: 1; } }
+.aviso-amigo-texto { display: grid; gap: .2rem; flex: 1 1 16rem; min-width: 0; }
+.aviso-amigo-texto h2 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.15; color: var(--color-navidad-dorado-claro); }
+.aviso-amigo-texto p { margin: 0; color: var(--texto-suave); }
+.aviso-amigo .boton { margin-left: auto; }
+@media (max-width: 480px) {
+  .aviso-amigo .boton { width: 100%; margin-left: 0; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-amigo, .aviso-amigo::after, .aviso-amigo-destello { animation: none; }
+}
 .panel-participante {
   min-width: 0;
   background: var(--superficie);

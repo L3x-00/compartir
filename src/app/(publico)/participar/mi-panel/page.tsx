@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Check, Fingerprint, Gift, IdCard, PackageCheck, Puzzle, Sparkles, UserRound } from "lucide-react";
 import { GestionarRegalo } from "@/componentes/formularios/GestionarRegalo";
+import { AvisoAmigoSecreto } from "@/componentes/navideno/AvisoAmigoSecreto";
 import { SelectorSiguientePaso } from "@/componentes/navideno/SelectorSiguientePaso";
 import { AvatarPersona } from "@/componentes/ui/AvatarPersona";
 import { prisma } from "@/lib/prisma";
@@ -56,6 +57,8 @@ export default async function PaginaMiPanel({ searchParams }: { searchParams: Pr
       <p>Todos tus datos en un solo lugar. Puedes corregirlos antes de que cierre la elección de regalos.</p>
     </header>
 
+    {persona.personaSecretaId && <AvisoAmigoSecreto participanteId={sesion.participanteId} conRegalo={Boolean(regalo)} />}
+
     <SelectorSiguientePaso pistasCompletas={respondidas === 14} respondidas={respondidas} />
 
     <div className="mi-panel-rejilla">
@@ -87,8 +90,12 @@ export default async function PaginaMiPanel({ searchParams }: { searchParams: Pr
         {destinatario && persona.personaSecreta ? <div className="mi-panel-persona">
             <AvatarPersona nombre={persona.personaSecreta.nombre} fotoUrl={persona.personaSecreta.fotoUrl} />
             <strong>{destinatario}</strong>
-          </div> : <p>Aún no la conoces: termina de adivinar y elige tu regalo.</p>}
-        {!destinatario && <Link className="boton boton-fantasma" href="/participar/adivinar">Ir a adivinar <ArrowRight size={16} aria-hidden="true" /></Link>}
+          </div>
+          : persona.personaSecretaId ? <p>¡Felicitaciones! Ya tienes tu amigo secreto. Elige su regalo para ver su nombre aquí.</p>
+          : <p>Aún no la conoces: termina de adivinar y elige tu regalo.</p>}
+        {!destinatario && <Link className="boton boton-fantasma" href={persona.personaSecretaId ? "/participar/regalar" : "/participar/adivinar"}>
+          {persona.personaSecretaId ? "Elegir su regalo" : "Ir a adivinar"} <ArrowRight size={16} aria-hidden="true" />
+        </Link>}
       </article>
 
       <article className="panel-participante mi-panel-tarjeta">
