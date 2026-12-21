@@ -270,6 +270,30 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.equal((await llamar(ruta("participantes").POST, null, json({ nombre: a.nombre, dni: "12345678" }))).respuesta.status, 200);
       assert.equal((await llamar(ruta("participantes").POST, null, form({ nombre: a.nombre, dni: "12345678", foto: archivo() }))).respuesta.status, 403);
     });
+    await t.test("el administrador edita y aplaza el evento aunque esté cerrado", async () => {
+      const actual = () => prisma.evento.findUniqueOrThrow({ where: { id: evento.id } });
+      const original = await actual();
+      assert.equal(original.cerrado, true);
+      assert.equal((await llamar(ruta("admin/evento").PUT, a, json({ nombre: "No permitido" }))).respuesta.status, 403);
+      const soloNombre = await llamar(ruta("admin/evento").PUT, admin, json({ nombre: "Familia editada" }));
+      assert.equal(soloNombre.respuesta.status, 200);
+      assert.equal((await actual()).nombre, "Familia editada");
+      assert.equal((await actual()).cerrado, true);
+      const fecha = new Date(Date.now() + 2 * 86400_000).toISOString();
+      const aplazado = await llamar(ruta("admin/evento").PUT, admin, json({ fechaLimite: fecha }));
+      assert.equal(aplazado.respuesta.status, 200);
+      assert.equal((await actual()).cerrado, false);
+      assert.equal((await actual()).fechaLimite.getTime(), Date.parse(fecha));
+      await prisma.evento.update({ where: { id: evento.id }, data: { cerrado: true } });
+      const reabierto = await llamar(ruta("admin/evento").PUT, admin, json({ reabrir: true }));
+      assert.equal(reabierto.respuesta.status, 200);
+      assert.equal((await actual()).cerrado, false);
+      await prisma.evento.update({ where: { id: evento.id }, data: { cerrado: true, fechaLimite: new Date(Date.now() - 60_000) } });
+      const vencido = await llamar(ruta("admin/evento").PUT, admin, json({ reabrir: true }));
+      assert.equal(vencido.respuesta.status, 400);
+      assert.equal((await actual()).cerrado, true);
+      await prisma.evento.update({ where: { id: evento.id }, data: { nombre: original.nombre, fechaLimite: original.fechaLimite, cerrado: true } });
+    });
     await t.test("la sesión expira y salir invalida la cookie copiada", async () => {
       const { obtenerSesion } = await import("./auth");
       assert.equal((await llamar(obtenerSesion, null, json({}), undefined, firmada(a, { exp: Date.now() - 1 }))).respuesta, null);

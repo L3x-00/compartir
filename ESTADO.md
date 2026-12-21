@@ -42,7 +42,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 |---|---|
 | **Visitante** | Ve la portada y se registra por su nombre. |
 | **Participante** | Gestiona sus necesidades y pistas, adivina, elige regalo y ve su resumen sin conocer identidades ajenas hasta la revelación. |
-| **Administrador** | Ve todo, configura nombre y fecha, y cierra el evento. |
+| **Administrador** | Ve todo, configura nombre y fecha, cierra el evento y puede editarlo, aplazarlo o reabrirlo aunque esté cerrado. |
 
 ---
 
@@ -73,7 +73,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 | `/participar/mi-panel` | Resumen editable del participante: perfil y foto, necesidades, 14 características, persona secreta con foto, regalo elegido (cambiar/quitar), DNI configurado y lo que recibe tras el cierre. Al tener amigo secreto muestra un aviso animado de felicitación. |
 | `/participar/revelacion` | Antes del cierre: resumen personal, caja, bola de nieve agitables y cuenta regresiva. Después: ceremonia personal para el participante (quién lo eligió y qué recibe) y emparejamientos completos solo para el administrador. |
 | `/panel` | Totales, pendientes, tabla adaptable con foto de cada persona, búsqueda, filtros, emparejamientos, eliminación de participantes y pestaña **Catálogo** para configurar las opciones de las pistas. |
-| `/panel/evento` | Cambio de nombre y fecha en hora de Lima, vista previa y cierre con doble confirmación. |
+| `/panel/evento` | Cambio de nombre y fecha en hora de Lima, vista previa y cierre con doble confirmación. Sigue disponible con el evento cerrado: guardar una fecha futura lo aplaza y lo reabre, y el botón **Reabrir evento** lo reactiva si la fecha vigente aún no vence. |
 
 ---
 
@@ -87,6 +87,7 @@ Seguridad avanzada, email/SMS, recordatorios, exportación de datos, pantalla p�
 - **Pistas con opciones múltiples y respuesta propia**: cada característica admite hasta 3 opciones entre el catálogo y un texto propio. Dos pistas coinciden si comparten al menos una. Las pistas antiguas con una sola opción siguen siendo válidas. Al adivinar solo se ofrecen las opciones que algún candidato eligió o escribió, sin ruido de opciones predeterminadas sin usar.
 - **Felicitación de amigo secreto**: cuando el participante ya eligió a su persona secreta, Mi panel muestra un aviso animado de “¡Felicitaciones, ya tienes tu amigo secreto!” con acceso directo a elegir el regalo. El confeti se lanza una sola vez por sesión del navegador y la animación respeta el movimiento reducido.
 - **Reglas en servidor**: adivinar, confirmar y elegir regalo exigen al menos dos necesidades y las 14 pistas completas, aunque se llame a la API directamente.
+- **Evento cerrado editable por el administrador**: el formulario de configuración nunca queda en solo lectura. Cambiar el nombre mantiene el estado; guardar una fecha límite futura aplaza y reabre el evento para que los participantes retomen sus pendientes; **Reabrir evento** lo reactiva sin cambiar la fecha si aún no vence, y si ya venció exige una fecha futura. El resto de mutaciones de participantes sigue bloqueado mientras el evento esté cerrado.
 - **Asignación solo por adivinanza**: los participantes eligen a su persona secreta con las pistas; el panel ya no permite asignaciones manuales. El administrador no participa del intercambio ni aparece en los emparejamientos.
 - **Eliminación de participantes**: el administrador puede borrar a alguien desde la tabla del panel escribiendo su nombre para confirmar. Se eliminan su foto, necesidades, pistas, regalo elegido y sus intentos de adivinanza; quien lo tenía como persona secreta queda sin asignación y quien había elegido una necesidad suya queda sin regalo. El borrado solo está disponible con el evento abierto.
 - **Catálogo configurable**: el administrador puede editar desde el panel las opciones de todas las pistas (físico, personalidad, gustos y datos curiosos). Puede añadir opciones libremente, pero no quitar las que ya eligió un participante: hacerlo dejaría sus respuestas inválidas. Las respuestas de cada participante son privadas: el administrador no puede verlas ni editarlas.

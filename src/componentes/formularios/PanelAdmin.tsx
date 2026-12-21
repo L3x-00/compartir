@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowRight, Check, Clock3, Crown, Fingerprint, Gift, PackageCheck, RefreshCw, Search, Settings, Sparkles, Users } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Clock3, Crown, Fingerprint, Gift, PackageCheck, RefreshCw, Search, Settings, Sparkles, Users } from "lucide-react";
 import { Boton } from "@/componentes/ui/Boton";
 import { ContadorAnimado } from "@/componentes/ui/ContadorAnimado";
 import { CuentaRegresiva } from "@/componentes/ui/CuentaRegresiva";
@@ -84,7 +84,10 @@ export function PanelAdmin({ resumen }: { resumen: ResumenAdmin | null }) {
       </div>
       <div className="acciones-participante">
         <Link href="/panel/evento" className="boton boton-fantasma"><Settings size={18} aria-hidden="true" /> Configurar evento</Link>
-        {evento.cerrado ? <Link href="/participar/revelacion" className="boton boton-dorado"><Sparkles size={18} aria-hidden="true" /> Ver revelación</Link> :
+        {evento.cerrado ? <>
+          <Link href="/panel/evento" className="boton boton-dorado"><CalendarClock size={18} aria-hidden="true" /> Ampliar plazo</Link>
+          <Link href="/participar/revelacion" className="boton boton-fantasma"><Sparkles size={18} aria-hidden="true" /> Ver revelación</Link>
+        </> :
           <CerrarEvento pendientes={{ asignaciones: faltan, regalos: regalosPendientes }} />}
       </div>
     </header>

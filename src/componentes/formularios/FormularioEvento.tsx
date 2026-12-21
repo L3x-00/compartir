@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useAnimationControls } from "framer-motion";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, CalendarClock, ChevronRight, Lock, Save, Settings, Sparkles } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronRight, Lock, Save, Settings, Sparkles, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { AvanceAutomatico } from "@/componentes/ui/AvanceAutomatico";
 import { Boton } from "@/componentes/ui/Boton";
@@ -38,6 +38,7 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
   function cambiarNombre(valor: string) { guardarConfig({ ...config, nombre: valor }); }
   function cambiarFecha(valor: string) { guardarConfig({ ...config, fecha: valor }); }
   const [guardando, cambiarGuardando] = useState(false);
+  const [reabriendo, cambiarReabriendo] = useState(false);
   const [guardado, cambiarGuardado] = useState(false);
   const [error, cambiarError] = useState("");
   const [errorNombre, cambiarErrorNombre] = useState("");
@@ -48,10 +49,29 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
   const iso = aFechaISO(fecha);
   const nuevaFecha = fecha !== aFechaLocal(evento.fechaLimite);
   const cambios = nombre.trim() !== evento.nombre || nuevaFecha;
+  const puedeReabrir = evento.cerrado && Date.parse(evento.fechaLimite) > Date.now();
+
+  function celebrar(mensaje: string) {
+    cambiarGuardado(true);
+    guardarConfig({ nombre: nombre.trim(), fecha });
+    router.refresh();
+    toast.success(mensaje);
+    reproducir("acierto");
+    void lanzarConfeti({ particleCount: 27 });
+    router.prefetch("/panel");
+  }
+
+  function falloAlGuardar(fallo: unknown) {
+    if (fallo instanceof ErrorParticipante && fallo.estado === 403) router.refresh();
+    const mensaje = mensajeParticipante(fallo, router.replace);
+    cambiarError(mensaje);
+    reproducir("error");
+    if (!reducido) void sacudir.start({ x: [0, -5, 5, 0], transition: { duration: .22 } });
+  }
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!cambios || bloqueo.current || guardado || evento.cerrado) return;
+    if (!cambios || bloqueo.current || guardado) return;
     cambiarError("");
     cambiarErrorNombre("");
     cambiarErrorFecha("");
@@ -72,22 +92,32 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
       await pedir<EventoVista>("/api/admin/evento", conJSON("PUT", {
         ...(limpio === evento.nombre ? {} : { nombre: limpio }), ...(nuevaFecha ? { fechaLimite: iso } : {}),
       }));
-      cambiarGuardado(true);
-      guardarConfig({ nombre: limpio, fecha });
-      router.refresh();
-      toast.success("Cambios guardados.");
-      reproducir("acierto");
-      void lanzarConfeti({ particleCount: 27 });
-      router.prefetch("/panel");
+      celebrar(nuevaFecha ? "Cambios guardados. El evento quedó abierto." : "Cambios guardados.");
     } catch (fallo) {
-      if (fallo instanceof ErrorParticipante && fallo.estado === 403) router.refresh();
-      const mensaje = mensajeParticipante(fallo, router.replace);
-      cambiarError(mensaje);
-      reproducir("error");
-      if (!reducido) void sacudir.start({ x: [0, -5, 5, 0], transition: { duration: .22 } });
+      falloAlGuardar(fallo);
     } finally {
       bloqueo.current = false;
       cambiarGuardando(false);
+    }
+  }
+
+  async function reabrir() {
+    if (bloqueo.current || guardado || !puedeReabrir) return;
+    cambiarError("");
+    cambiarErrorNombre("");
+    cambiarErrorFecha("");
+    bloqueo.current = true;
+    cambiarGuardando(true);
+    cambiarReabriendo(true);
+    try {
+      await pedir<EventoVista>("/api/admin/evento", conJSON("PUT", { reabrir: true }));
+      celebrar("Evento reabierto. Los participantes pueden continuar.");
+    } catch (fallo) {
+      falloAlGuardar(fallo);
+    } finally {
+      bloqueo.current = false;
+      cambiarGuardando(false);
+      cambiarReabriendo(false);
     }
   }
 
@@ -103,16 +133,16 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
 
     <div className="admin-ajustes">
       <div className="panel-participante">
-        {evento.cerrado && <p className="admin-aviso"><Lock size={18} aria-hidden="true" /> El evento está cerrado. La configuración es de solo lectura.</p>}
+        {evento.cerrado && <p className="admin-aviso"><Lock size={18} aria-hidden="true" /> El evento está cerrado. Puedes cambiar el nombre o elegir una fecha límite futura para aplazarlo: al guardar una nueva fecha, el evento se reabre para que los participantes continúen.</p>}
         <form className="admin-formulario" noValidate onSubmit={(e) => void guardar(e)}>
           <motion.div initial={reducido ? false : entrada} animate={visible}>
             <Entrada ref={nombreInput} etiqueta="Nombre del evento" maxLength={100} required value={nombre} error={errorNombre}
-              disabled={evento.cerrado || guardando || guardado} onChange={(e) => { cambiarNombre(e.target.value); cambiarErrorNombre(""); cambiarError(""); }} />
+              disabled={guardando || guardado} onChange={(e) => { cambiarNombre(e.target.value); cambiarErrorNombre(""); cambiarError(""); }} />
           </motion.div>
           <motion.div initial={reducido ? false : entrada} animate={visible} transition={{ delay: reducido ? 0 : .07 }}>
             <label htmlFor="fecha-evento" className="etiqueta-participante">Fecha y hora límite</label>
             <input className="admin-fecha" id="fecha-evento" ref={fechaInput} type="datetime-local" value={fecha}
-              aria-invalid={!!errorFecha} aria-describedby="ayuda-fecha-evento" required disabled={evento.cerrado || guardando || guardado}
+              aria-invalid={!!errorFecha} aria-describedby="ayuda-fecha-evento" required disabled={guardando || guardado}
               onChange={(e) => { cambiarFecha(e.target.value); cambiarErrorFecha(""); cambiarError(""); }} />
             <p className={errorFecha ? "error-participante" : "ayuda-participante"} id="ayuda-fecha-evento" role={errorFecha ? "alert" : undefined}>
               {errorFecha || "Usa la hora de Lima, Perú."}
@@ -128,7 +158,8 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
           {guardado && <AvanceAutomatico mensaje="Continuando al panel" alAvanzar={() => router.replace("/panel")} />}
           <motion.div className="acciones-participante" animate={sacudir}>
             <Link className="boton boton-fantasma" href="/panel"><ArrowLeft size={18} aria-hidden="true" /> Volver al panel</Link>
-            {!evento.cerrado && !guardado && <Boton type="submit" variante="dorado" icono={Save} disabled={!cambios} cargando={guardando}>Guardar cambios</Boton>}
+            {puedeReabrir && !guardado && <Boton type="button" variante="dorado" icono={Unlock} onClick={() => void reabrir()} disabled={guardando} cargando={reabriendo}>Reabrir evento</Boton>}
+            {!guardado && <Boton type="submit" variante="dorado" icono={Save} disabled={!cambios || guardando} cargando={guardando && !reabriendo}>Guardar cambios</Boton>}
           </motion.div>
         </form>
       </div>
@@ -138,7 +169,8 @@ export function FormularioEvento({ evento }: { evento: EventoVista }) {
         {preview ? <p><time dateTime={preview}>{mostrarFechaEvento(preview)}</time> ({nombreZonaEvento})</p> :
           <p>Elige una fecha y hora válidas.</p>}
         {preview && !evento.cerrado && <CuentaRegresiva fecha={preview} compacta />}
-        {evento.cerrado && <Link className="boton boton-dorado" href="/participar/revelacion"><Sparkles size={18} aria-hidden="true" /> Ver revelación</Link>}
+        {evento.cerrado && <><p className="ayuda-participante">Guarda una fecha futura para aplazar y reabrir el evento.</p>
+          <Link className="boton boton-dorado" href="/participar/revelacion"><Sparkles size={18} aria-hidden="true" /> Ver revelación</Link></>}
       </aside>
     </div>
 

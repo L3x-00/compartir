@@ -71,7 +71,7 @@ export function CerrarEvento({ doble = false, pendientes }: { doble?: boolean; p
         void lanzarConfeti({ preset: "revelacion" });
       }}>
       <form className="admin-formulario" onSubmit={(e) => void confirmar(e)}>
-        <p>Esta acción cierra la elección de regalos. Cada participante podrá seguir consultando su elección. El cierre es definitivo.</p>
+        <p>Esta acción cierra la elección de regalos. Cada participante podrá seguir consultando su elección. Si necesitas ampliar el plazo, puedes reabrir el evento después desde Configurar evento.</p>
         {hayPendientes && <>
           <p className="admin-aviso">{pendientes?.asignaciones} sin asignación · {pendientes?.regalos} sin regalo elegido</p>
           <label className="cerrar-entendido">
