@@ -1,6 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { repartoCompletable } from "./reparto";
+import { completarReparto, repartoCompletable } from "./reparto";
+
+test("completa las asignaciones pendientes sin autorregalos ni destinatarios repetidos", () => {
+  const personas = [{ id: "a", personaSecretaId: "b" }, { id: "b", personaSecretaId: null }, { id: "c", personaSecretaId: null }];
+  const nuevas = completarReparto(personas);
+  assert.deepEqual(nuevas, [{ participanteId: "b", personaSecretaId: "c" }, { participanteId: "c", personaSecretaId: "a" }]);
+  const final = personas.map((p) => nuevas!.find((n) => n.participanteId === p.id)?.personaSecretaId ?? p.personaSecretaId);
+  assert.deepEqual(final, ["b", "c", "a"]);
+  assert.equal(repartoCompletable(personas.map((p, i) => ({ id: p.id, personaSecretaId: final[i] }))), true);
+});
+
+test("no completa cuando el reparto ya es inválido o no hay forma válida", () => {
+  assert.equal(completarReparto([{ id: "a", personaSecretaId: null }]), null);
+  assert.equal(completarReparto([{ id: "a", personaSecretaId: "a" }, { id: "b", personaSecretaId: null }]), null);
+  assert.equal(completarReparto([{ id: "a", personaSecretaId: "c" }, { id: "b", personaSecretaId: "c" }]), null);
+  assert.equal(completarReparto([{ id: "a", personaSecretaId: "b" }, { id: "b", personaSecretaId: "c" }, { id: "c", personaSecretaId: "a" }])!.length, 0);
+});
 
 test("rechaza la segunda pareja que dejaría sola a la tercera persona", () => {
   const personas = [{ id: "a", personaSecretaId: "b" }, { id: "b", personaSecretaId: null }, { id: "c", personaSecretaId: null }];

@@ -294,6 +294,25 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.equal((await actual()).cerrado, true);
       await prisma.evento.update({ where: { id: evento.id }, data: { nombre: original.nombre, fechaLimite: original.fechaLimite, cerrado: true } });
     });
+    await t.test("el administrador completa las asignaciones pendientes y recibe las necesidades", async () => {
+      assert.equal((await llamar(ruta("admin/completar-reparto").POST, a, json({}))).respuesta.status, 403);
+      await prisma.participante.update({ where: { id: c.id }, data: { personaSecretaId: null } });
+      const simulacion = await llamar(ruta("admin/completar-reparto").POST, admin, new Request("http://prueba.local/api?simular=1", { method: "POST" }));
+      assert.equal(simulacion.respuesta.status, 200);
+      const propuesta = await simulacion.respuesta.json();
+      assert.equal(propuesta.datos.simulado, true);
+      assert.deepEqual(propuesta.datos.asignaciones.map((x: any) => [x.participante.nombre, x.personaSecreta.nombre]), [[c.nombre, a.nombre]]);
+      assert.ok(propuesta.datos.asignaciones[0].personaSecreta.necesidades.length >= 2);
+      assert.equal((await prisma.participante.findUniqueOrThrow({ where: { id: c.id } })).personaSecretaId, null);
+      const aplicado = await llamar(ruta("admin/completar-reparto").POST, admin, json({}));
+      assert.equal(aplicado.respuesta.status, 200);
+      const datos = await aplicado.respuesta.json();
+      assert.equal(datos.datos.simulado, false);
+      assert.equal((await prisma.participante.findUniqueOrThrow({ where: { id: c.id } })).personaSecretaId, a.id);
+      const repetido = await llamar(ruta("admin/completar-reparto").POST, admin, json({}));
+      assert.deepEqual((await repetido.respuesta.json()).datos.asignaciones, []);
+      assert.equal(await prisma.participante.count({ where: { eventoId: evento.id, esAdmin: false, personaSecretaId: null } }), 0);
+    });
     await t.test("la sesión expira y salir invalida la cookie copiada", async () => {
       const { obtenerSesion } = await import("./auth");
       assert.equal((await llamar(obtenerSesion, null, json({}), undefined, firmada(a, { exp: Date.now() - 1 }))).respuesta, null);
