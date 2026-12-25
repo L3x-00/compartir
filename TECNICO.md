@@ -103,6 +103,7 @@ Semilla: `npm run db:seed` crea un evento con fecha futura, 5–8 participantes 
 | `GET /api/revelacion` | Estado del evento y emparejamientos tras el cierre. |
 | `GET /api/admin/resumen`, `PUT /api/admin/evento`, `POST /api/admin/cerrar` | Panel, configuración y cierre. `PUT /api/admin/evento` acepta `nombre`, `fechaLimite` futura o `reabrir: true` aunque el evento esté cerrado; una fecha futura lo reabre. Los totales excluyen al administrador. |
 | `POST /api/admin/completar-reparto` | Completa las asignaciones pendientes con un reparto válido (sin autorregalos ni destinatarios repetidos); `?simular=1` solo propone. Devuelve las necesidades de cada persona secreta recién asignada. |
+| `POST /api/admin/completar-regalos` | Completa regalos pendientes con `{ selecciones: [{ participanteId, necesidadId }] }`; exige que la necesidad sea del amigo secreto de quien regala, que esté libre y que la participación esté completa. `?simular=1` solo propone. |
 | `POST /api/admin/catalogo`, `DELETE /api/admin/participantes/[id]` | Configuración del catálogo y borrado de participantes con sus datos; las referencias de persona secreta quedan en `null` y los regalos elegidos de sus necesidades se borran por cascada. |
 | `DELETE /api/fotos/[archivo]` | Borra solo imágenes no referenciadas, tras una subida fallida. |
 

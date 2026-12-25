@@ -313,6 +313,32 @@ test("regresiones de backend con SQLite aislado", async (t) => {
       assert.deepEqual((await repetido.respuesta.json()).datos.asignaciones, []);
       assert.equal(await prisma.participante.count({ where: { eventoId: evento.id, esAdmin: false, personaSecretaId: null } }), 0);
     });
+    await t.test("el administrador completa regalos pendientes solo con necesidades de cada amigo secreto", async () => {
+      const necesidadA = await prisma.necesidad.findFirstOrThrow({ where: { participanteId: a.id }, orderBy: { creadoEn: "asc" } });
+      const necesidadB = await prisma.necesidad.findFirstOrThrow({ where: { participanteId: b.id }, orderBy: { creadoEn: "asc" } });
+      const necesidadC = await prisma.necesidad.findFirstOrThrow({ where: { participanteId: c.id }, orderBy: { creadoEn: "asc" } });
+      const rutaRegalos = ruta("admin/completar-regalos");
+      const pedir = (persona: Persona, selecciones: unknown, simular = false) => llamar(rutaRegalos.POST, persona, new Request(`http://prueba.local/api${simular ? "?simular=1" : ""}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ selecciones }) }));
+      assert.equal((await pedir(a, [{ participanteId: b.id, necesidadId: necesidadC.id }])).respuesta.status, 403);
+      assert.equal((await pedir(admin, [])).respuesta.status, 400);
+      assert.equal((await pedir(admin, [{ participanteId: b.id, necesidadId: necesidadA.id }])).respuesta.status, 400);
+      assert.equal((await pedir(admin, [{ participanteId: a.id, necesidadId: necesidadB.id }])).respuesta.status, 409);
+      assert.equal((await pedir(admin, [{ participanteId: b.id, necesidadId: necesidadC.id }, { participanteId: c.id, necesidadId: necesidadC.id }])).respuesta.status, 400);
+      assert.equal(await prisma.regaloSeleccionado.count(), 1);
+      const selecciones = [{ participanteId: b.id, necesidadId: necesidadC.id }, { participanteId: c.id, necesidadId: necesidadA.id }];
+      const simulacion = await pedir(admin, selecciones, true);
+      assert.equal(simulacion.respuesta.status, 200);
+      const propuesta = await simulacion.respuesta.json();
+      assert.equal(propuesta.datos.simulado, true);
+      assert.deepEqual(propuesta.datos.selecciones.map((x: any) => [x.participante.nombre, x.personaSecreta.nombre, x.regalo.nombre]), [[b.nombre, c.nombre, necesidadC.nombre], [c.nombre, a.nombre, necesidadA.nombre]]);
+      assert.equal(await prisma.regaloSeleccionado.count(), 1);
+      const aplicado = await pedir(admin, selecciones);
+      assert.equal(aplicado.respuesta.status, 200);
+      assert.equal((await aplicado.respuesta.json()).datos.simulado, false);
+      assert.equal(await prisma.regaloSeleccionado.count(), 3);
+      assert.equal((await pedir(admin, [selecciones[0]])).respuesta.status, 409);
+      assert.equal(await prisma.regaloSeleccionado.count({ where: { participanteId: { in: [a.id, b.id, c.id] } } }), 3);
+    });
     await t.test("la sesión expira y salir invalida la cookie copiada", async () => {
       const { obtenerSesion } = await import("./auth");
       assert.equal((await llamar(obtenerSesion, null, json({}), undefined, firmada(a, { exp: Date.now() - 1 }))).respuesta, null);
